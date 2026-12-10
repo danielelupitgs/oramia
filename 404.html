@@ -729,6 +729,7 @@ body:not(.cassa) #iSvc td:nth-child(4),body:not(.cassa) .svc-head th:nth-child(4
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><button class="btn" id="lgIn">Entra</button><button class="btn ghost" id="lgUp">Crea account</button><button class="btn ghost sm" id="lgReset">Password dimenticata</button></div>
       <p class="note" id="lgNote" style="margin-top:14px">Crea l'accesso con la tua email: resterà collegato a questo salone.</p>
     </div>
+    <div id="lgApp" class="note" hidden style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">Per lavorare dal telefono scarica l'app <b>Oramia Pro</b> (Android) ed entra con le stesse credenziali.<br><a class="btn ghost sm" id="lgAppLink" href="#" style="margin-top:8px">Scarica Oramia Pro</a></div>
     <div style="margin-top:12px"><button class="btn ghost sm" id="lgOut2" hidden>Esci</button></div>
   </div>
 </section>
@@ -850,6 +851,7 @@ body:not(.cassa) #iSvc td:nth-child(4),body:not(.cassa) .svc-head th:nth-child(4
     <div class="card">
       <h3>Operatori</h3>
       <div id="iStaff"></div>
+      <div class="live-only" id="iAppBox" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><p class="note" style="margin:0 0 8px">App per il telefono: <b>Oramia Pro</b> per te e i collaboratori (agenda, avvisi), con le stesse credenziali.</p><a class="btn ghost sm" href="https://github.com/danielelupitgs/oramia/releases/download/apk/oramia-pro.apk" target="_blank" rel="noopener">Scarica Oramia Pro (Android)</a></div>
       <div class="live-only" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><p class="note" style="margin:0 0 8px">Accessi dei collaboratori all'app: vedono l'agenda, accettano e chiudono gli appuntamenti, non possono modificare servizi, orari o impostazioni.</p><div id="iAccounts" class="note"></div><button class="btn ghost sm" id="iInviteOp" style="margin-top:8px">Invita un collaboratore</button></div>
       <button class="btn ghost sm" id="iAddStaff" style="margin-top:6px">+ Aggiungi operatore</button>
     </div>
@@ -1008,6 +1010,7 @@ const SB_URL='https://qlcjwilewgrdbwkmrwih.supabase.co', SB_KEY='sb_publishable_
 const QS=new URLSearchParams(location.search);
 const NATIVE=!!window.Capacitor||location.protocol==='capacitor:';
 const APPKIND=window.ORAMIA_APP||(NATIVE?'pro':'web'); // 'pro' = app titolari, 'clienti' = app clienti, 'web' = sito
+const APP_PRO_URL='https://github.com/danielelupitgs/oramia/releases/download/apk/oramia-pro.apk'; // poi: link allo store
 const LANCIO=true; // fascia "anteprima" sulla vetrina: da spegnere al lancio
 const isDemoSalon=s=>!!(s&&s.demo);
 const LIVE=!!window.supabase&&!QS.has('demo')&&(QS.has('live')||!!window.ORAMIA_FORCE_LIVE||NATIVE||!/claude|localhost|^$/.test(location.hostname));
@@ -1056,12 +1059,12 @@ async function showInvite(code){
   if(!i||!i.valido){$('#lgMsg').textContent='Questo invito non è valido o è scaduto. Chiedine uno nuovo a Oramia.';$('#lgForm').hidden=true;return}
   INV={code,salon:i.salone_id,name:i.nome}; try{localStorage.setItem('oramia_invito',code)}catch(_){}
   $('#lgMsg').textContent=`Crea il tuo accesso a ${i.nome}: scegli l'email e una password (almeno 8 caratteri). Se hai già un account Oramia, entra con quello.`;
-  $('#lgForm').hidden=false; $('#lgOut2').hidden=true; $('#lgUp').hidden=false; $('#lgNote').hidden=false; $('#lgUp').textContent='Crea accesso e entra'; $('#lgEmail').focus();
+  $('#lgForm').hidden=false; $('#lgOut2').hidden=true; $('#lgUp').hidden=false; $('#lgNote').hidden=false; $('#lgApp').hidden=NATIVE; $('#lgAppLink').href=APP_PRO_URL; $('#lgUp').textContent='Crea accesso e entra'; $('#lgEmail').focus();
 }
 async function finishInvite(){
   let code=INV&&INV.code; if(!code){try{code=localStorage.getItem('oramia_invito')}catch(_){}} if(!code||!AUTH.user)return false;
   const {data,error}=await sb.rpc('usa_invito',{p_codice:code}); try{localStorage.removeItem('oramia_invito')}catch(_){} INV=null;
-  if(error){toast(error.message);return false} await liveSetUser(AUTH.user); ownerLoaded={}; toast('Benvenuto! Questo è il pannello di '+(SALONS[data]||{}).name); location.hash='#agenda-'+data; return true;
+  if(error){toast(error.message);return false} await liveSetUser(AUTH.user); ownerLoaded={}; toast('Benvenuto! Questo è il pannello di '+(SALONS[data]||{}).name+(NATIVE?'':'. Dal telefono puoi usare anche l\'app Oramia Pro.')); location.hash='#agenda-'+data; return true;
 }
 function pageOnly(id){for(const v of ['#vHome','#vSalon','#vOwner','#vManage','#vLogin','#vReview','#vTrova','#vScheda'])$(v).hidden=v!==id;window.scrollTo({top:0})}
 async function showReview(token){
@@ -1109,7 +1112,7 @@ async function showTrova(){
 }
 $('#trovaQ').addEventListener('input',e=>{TROVA.q=e.target.value;showTrova()});
 $('#trovaGeo').addEventListener('click',()=>{if(!navigator.geolocation){toast('Posizione non disponibile');return}$('#trovaGeo').textContent='Cerco…';navigator.geolocation.getCurrentPosition(p=>{TROVA.pos={lat:p.coords.latitude,lng:p.coords.longitude};$('#trovaGeo').textContent='Vicino a me ✓';showTrova()},()=>{$('#trovaGeo').textContent='Vicino a me';toast('Non riesco a leggere la posizione: scrivi la città')},{timeout:8000})});
-function showLogin(msg){pageOnly('#vLogin');$('#lgUp').hidden=true;$('#lgNote').hidden=true;$('#lgMsg').textContent=msg||'Entra con l\'email e la password del tuo salone.';$('#lgForm').hidden=!!AUTH.user;$('#lgOut2').hidden=!AUTH.user}
+function showLogin(msg){pageOnly('#vLogin');$('#lgUp').hidden=true;$('#lgNote').hidden=true;$('#lgApp').hidden=NATIVE||!AUTH.user;$('#lgAppLink').href=APP_PRO_URL;$('#lgMsg').textContent=msg||'Entra con l\'email e la password del tuo salone.';$('#lgForm').hidden=!!AUTH.user;$('#lgOut2').hidden=!AUTH.user}
 /* ---------- stato (localStorage) ---------- */
 const KEY='oramia_v1';
 let S;
