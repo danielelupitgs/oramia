@@ -651,7 +651,7 @@ body:not(.live) .live-only{display:none!important}
 .kpi span{font-size:12.5px;color:var(--muted)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
 .card h3{font-size:18px;margin-bottom:10px}
-.daynav{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.daynav{display:flex;align-items:center;gap:8px 14px;margin-bottom:12px;flex-wrap:wrap;justify-content:space-between}.dn-row{display:flex;align-items:center;gap:8px;min-width:0}.dn-row h3{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}.dn-row:last-child{margin-left:auto}@media (max-width:640px){.daynav{flex-direction:column;align-items:stretch}.dn-row{width:100%}.dn-row:last-child{margin-left:0;justify-content:space-between}.dn-row h3{text-align:center}}
 .daynav .btn.ghost{min-height:38px;padding:6px 12px}
 .daynav h3{font-size:18px;margin:0;flex:1;min-width:0}
 .ag{display:grid;grid-template-columns:52px repeat(var(--cols,2),minmax(120px,1fr));gap:0 8px;overflow-x:auto}
@@ -754,12 +754,8 @@ body:not(.cassa) #iSvc td:nth-child(4),body:not(.cassa) .svc-head th:nth-child(4
     <div class="kpis" id="oKpis"></div>
     <div class="card">
       <div class="daynav">
-        <button class="btn ghost" id="dPrev" aria-label="Giorno precedente">‹</button>
-        <h3 id="dTitle"></h3>
-        <button class="btn ghost" id="dToday">Oggi</button>
-        <button class="btn ghost" id="dNext" aria-label="Giorno successivo">›</button>
-        <span class="seg2" role="group" aria-label="Vista"><button id="vDay" aria-pressed="true">Giorno</button><button id="vWeek" aria-pressed="false">Settimana</button></span>
-        <button class="btn sm" id="dAdd">+ Appuntamento</button>
+        <div class="dn-row"><button class="btn ghost" id="dPrev" aria-label="Giorno precedente">‹</button><h3 id="dTitle"></h3><button class="btn ghost" id="dNext" aria-label="Giorno successivo">›</button><button class="btn ghost" id="dToday">Oggi</button></div>
+        <div class="dn-row"><span class="seg2" role="group" aria-label="Vista"><button id="vDay" aria-pressed="true">Giorno</button><button id="vWeek" aria-pressed="false">Settimana</button></span><button class="btn sm" id="dAdd">+ Appuntamento</button></div>
       </div>
       <p class="note" id="dClosedNote" hidden style="margin:0 0 10px"></p>
       <div class="ag" id="ag"></div>
