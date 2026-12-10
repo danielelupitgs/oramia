@@ -503,6 +503,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .stars{color:var(--accent);letter-spacing:2px;font-size:13px}
 .s-foot{padding-block:26px 96px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 body.live .demobar,body.live .live-off,body.live #iReset,body.live .demo{display:none!important}
+.pw{position:relative;display:flex;align-items:center}.pw input{flex:1;padding-right:44px!important;width:100%}.pw .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:18px;cursor:pointer;padding:6px 8px;line-height:1;opacity:.7}.pw .eye[aria-pressed="true"]{opacity:1}
 body:not(.live) .live-only{display:none!important}
 body.native a[href="#home"]{pointer-events:none;text-decoration:none}body.native .trova .back{display:none}body.app-clienti #sOwnerLink{display:none}
 .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:20;box-shadow:0 10px 30px #0004;padding:15px 28px;font-size:17px}
@@ -725,7 +726,7 @@ body:not(.cassa) #iSvc td:nth-child(4),body:not(.cassa) .svc-head th:nth-child(4
     <p class="note" id="lgMsg">Entra con l'email e la password del tuo salone.</p>
     <div id="lgForm">
       <label class="field">Email<input id="lgEmail" type="email" autocomplete="username"></label>
-      <label class="field">Password<input id="lgPass" type="password" autocomplete="current-password"></label>
+      <label class="field">Password<span class="pw"><input id="lgPass" type="password" autocomplete="current-password"><button type="button" class="eye" aria-label="Mostra password" data-eye="lgPass">👁</button></span></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><button class="btn" id="lgIn">Entra</button><button class="btn ghost" id="lgUp">Crea account</button><button class="btn ghost sm" id="lgReset">Password dimenticata</button></div>
       <p class="note" id="lgNote" style="margin-top:14px">Crea l'accesso con la tua email: resterà collegato a questo salone.</p>
     </div>
@@ -841,7 +842,7 @@ body:not(.cassa) #iSvc td:nth-child(4),body:not(.cassa) .svc-head th:nth-child(4
       <div class="live-only" style="border-top:1px solid var(--line);padding-top:14px;margin-top:6px">
         <h3 style="font-size:16px;margin-bottom:4px">Accesso del titolare <span class="note" style="font-weight:400">(facoltativo)</span></h3>
         <p class="note" style="margin:0 0 8px">Se compili email e password, l'accesso nasce subito: il titolare scarica Oramia Pro dal QR ed entra con queste credenziali. Se lasci vuoto, potrà registrarsi da solo e lo colleghi dopo.</p>
-        <div class="row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px"><label class="field">Email del titolare<input id="nEmail" type="email" placeholder="nome@esempio.it"></label><label class="field">Password iniziale<span style="display:flex;gap:6px"><input id="nPass" placeholder="almeno 8 caratteri"><button class="btn ghost sm" type="button" id="nGenPass">Genera</button></span></label></div>
+        <div class="row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px"><label class="field">Email del titolare<input id="nEmail" type="email" placeholder="nome@esempio.it"></label><label class="field">Password iniziale<span style="display:flex;gap:6px"><span class="pw" style="flex:1"><input id="nPass" type="password" placeholder="almeno 8 caratteri"><button type="button" class="eye" aria-label="Mostra password" data-eye="nPass">👁</button></span><button class="btn ghost sm" type="button" id="nGenPass">Genera</button></span></label></div>
       </div>
       <div class="nav" style="justify-content:flex-end"><button class="btn" id="nCreate">Crea il locale</button></div>
     </div>
@@ -856,7 +857,7 @@ body:not(.cassa) #iSvc td:nth-child(4),body:not(.cassa) .svc-head th:nth-child(4
     <div class="card">
       <h3>Operatori</h3>
       <div id="iStaff"></div>
-      <div class="live-only" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><p class="note" style="margin:0 0 8px">Il tuo accesso: <b id="iMyEmail"></b></p><span style="display:flex;gap:6px;flex-wrap:wrap"><input id="iNewPass" type="password" placeholder="nuova password (min 8)" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font:inherit"><button class="btn ghost sm" id="iChangePass">Cambia password</button></span></div>
+      <div class="live-only" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><p class="note" style="margin:0 0 8px">Il tuo accesso: <b id="iMyEmail"></b></p><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="pw"><input id="iNewPass" type="password" placeholder="nuova password (min 8)" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font:inherit"><button type="button" class="eye" aria-label="Mostra password" data-eye="iNewPass">👁</button></span><button class="btn ghost sm" id="iChangePass">Cambia password</button></span></div>
       <div class="live-only" id="iAppBox" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><p class="note" style="margin:0 0 8px">App per il telefono: <b>Oramia Pro</b> per te e i collaboratori (agenda, avvisi), con le stesse credenziali.</p><a class="btn ghost sm" href="https://github.com/danielelupitgs/oramia/releases/download/apk/oramia-pro.apk" target="_blank" rel="noopener">Scarica Oramia Pro (Android)</a></div>
       <div class="live-only" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><p class="note" style="margin:0 0 8px">Accessi dei collaboratori all'app: vedono l'agenda, accettano e chiudono gli appuntamenti, non possono modificare servizi, orari o impostazioni.</p><div id="iAccounts" class="note"></div><button class="btn ghost sm" id="iInviteOp" style="margin-top:8px">Invita un collaboratore</button></div>
       <button class="btn ghost sm" id="iAddStaff" style="margin-top:6px">+ Aggiungi operatore</button>
@@ -1635,7 +1636,7 @@ $('#nCreate').addEventListener('click',async()=>{
   if(LIVE&&em){const r=await creaAccesso(em,pw,id,'titolare');if(r){location.hash='#oramia';setTimeout(()=>showAccesso(id,em,pw),300);return}}
   location.hash=LIVE?'#oramia':'#s-'+id;
 });
-$('#nGenPass').addEventListener('click',()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let p='';for(let i=0;i<8;i++)p+=a[Math.floor(Math.random()*a.length)];$('#nPass').value=p[0].toUpperCase()+p.slice(1)+'!'});
+$('#nGenPass').addEventListener('click',()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let p='';for(let i=0;i<8;i++)p+=a[Math.floor(Math.random()*a.length)];$('#nPass').value=p[0].toUpperCase()+p.slice(1)+'!';$('#nPass').type='text'});
 async function creaAccesso(email,password,salone,ruolo){
   if(password.length<8){toast('Password di almeno 8 caratteri');return false}
   const {data:{session}}=await sb.auth.getSession();
@@ -1725,6 +1726,7 @@ if(LIVE){
   $('#lgReset').addEventListener('click',async()=>{const email=$('#lgEmail').value.trim();if(!email){toast('Scrivi prima la tua email');return}const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/#agenda'});toast(error?itErr(error.message):'Email inviata: segui il link per scegliere una nuova password')});
   for(const id of ['#lgOut','#lgOut2'])$(id).addEventListener('click',async()=>{await sb.auth.signOut();LOCKED=NATIVE&&APPKIND==='pro';$('#lgEmail').readOnly=false;$('#lgEmail').value='';$('#lgOut2').textContent='Esci';ownerLoaded={};location.hash='#'+(Object.keys(SALONS)[0]||'');route()});
 }
+document.addEventListener('click',e=>{const b=e.target.closest('[data-eye]');if(!b)return;const i=document.getElementById(b.dataset.eye);const show=i.type==='password';i.type=show?'text':'password';b.setAttribute('aria-pressed',show);b.setAttribute('aria-label',show?'Nascondi password':'Mostra password')});
 window.addEventListener('hashchange',route);
 window.addEventListener('scroll',()=>{const f=$('.fab');if(f)f.classList.toggle('show',window.scrollY>420)},{passive:true});
 route();
