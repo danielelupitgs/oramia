@@ -28,18 +28,21 @@ Deno.serve(async (req: Request) => {
     const target = list0?.users?.find((u: any) => (u.email || "").toLowerCase() === email);
     if (target && adm.some((a: any) => a.user_id === target.id)) return json({ error: "Questa email appartiene a un amministratore Oramia: usa un'altra email per il titolare" }, 400);
   }
-  let userId: string | null = null;
+  let userId: string | null = null, existing = false;
   const { data: created, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { must_change: true } });
   if (!error) userId = created.user.id;
   else if (/already|exists|registered/i.test(error.message)) {
     const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
     const ex = list?.users?.find((u: any) => (u.email || "").toLowerCase() === email);
     if (!ex) return json({ error: error.message }, 400);
-    const { error: e2 } = await admin.auth.admin.updateUserById(ex.id, { password, email_confirm: true, user_metadata: { must_change: true } });
-    if (e2) return json({ error: e2.message }, 400);
+    // account già esistente: lo colleghiamo al locale; la password si tocca solo se l'admin chiede esplicitamente il reset
+    if (body.reset === true) {
+      const { error: e2 } = await admin.auth.admin.updateUserById(ex.id, { password, email_confirm: true, user_metadata: { must_change: true } });
+      if (e2) return json({ error: e2.message }, 400);
+    } else existing = true;
     userId = ex.id;
   } else return json({ error: error.message }, 400);
   const { error: e3 } = await admin.from("utenti_salone").upsert({ user_id: userId, salone_id: salone, ruolo }, { onConflict: "user_id,salone_id" });
   if (e3) return json({ error: e3.message }, 400);
-  return json({ ok: true, user_id: userId, email });
+  return json({ ok: true, user_id: userId, email, existing });
 });
