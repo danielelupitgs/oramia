@@ -705,7 +705,12 @@ body:not(.live) .live-only{display:none!important}
 .sw{width:18px;height:18px;border-radius:50%;display:inline-block;vertical-align:-3px;margin-right:4px;border:1px solid #0002}
 .staffrow{display:grid;grid-template-columns:1fr 1.4fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
 .staffrow input,.staffrow select{padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface)}
-@media (max-width:600px){.staffrow{grid-template-columns:1fr 1fr}}
+.staffrow>*{min-width:0;width:100%}.staffrow button{width:auto}
+@media (max-width:600px){.staffrow{grid-template-columns:1fr auto;grid-template-areas:'name rm' 'role role' 'cat cat'}.staffrow [data-sf=name]{grid-area:name}.staffrow [data-sf=role]{grid-area:role}.staffrow select,.staffrow span{grid-area:cat}.staffrow button{grid-area:rm}.staffrow span{display:none}
+#iSvc tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)}#iSvc td{display:block;border:0;padding:0}#iSvc td:first-child{grid-column:1/-1}#iSvc td input{width:100%!important}#iSvc td.n{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);text-align:left}#iSvc td.n input{flex:1;min-width:0}.svc-head{display:none}
+.o-head{flex-wrap:wrap}.o-tabs{overflow-x:auto;flex-wrap:nowrap!important;padding-bottom:4px;-webkit-overflow-scrolling:touch}.o-tabs a{white-space:nowrap}}
+body:not(.cassa) #iSvc td:nth-child(4),body:not(.cassa) .svc-head th:nth-child(4){display:none}
+.adm-list{display:grid;gap:12px}.adm{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface);display:grid;gap:10px}.adm .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}.adm h3{font-size:17px;margin:0}.adm .sub{font-size:13px;color:var(--muted)}.adm .grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.adm label{font-size:12.5px;color:var(--muted);display:grid;gap:4px}.adm input,.adm select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:inherit;min-width:0}.adm .acts{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
 .searchbar input{flex:1;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface)}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:50;max-width:92vw;box-shadow:0 8px 28px #0005}
 .demo{display:inline-block;background:var(--tint);color:var(--fg);border-radius:5px;padding:1px 7px;font-size:12px;font-weight:600;vertical-align:middle}
@@ -719,7 +724,7 @@ body:not(.live) .live-only{display:none!important}
       <label class="field">Email<input id="lgEmail" type="email" autocomplete="username"></label>
       <label class="field">Password<input id="lgPass" type="password" autocomplete="current-password"></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><button class="btn" id="lgIn">Entra</button><button class="btn ghost" id="lgUp">Crea account</button><button class="btn ghost sm" id="lgReset">Password dimenticata</button></div>
-      <p class="note" style="margin-top:14px">Non hai ancora un account? Crealo con la tua email: Oramia lo collega al tuo salone.</p>
+      <p class="note" id="lgNote" style="margin-top:14px">Crea l'accesso con la tua email: resterà collegato a questo salone.</p>
     </div>
     <div style="margin-top:12px"><button class="btn ghost sm" id="lgOut2" hidden>Esci</button></div>
   </div>
@@ -738,7 +743,7 @@ body:not(.live) .live-only{display:none!important}
 
   <div id="oAdmin" hidden>
     <div class="o-top"><div><div class="note" style="margin-bottom:2px">Pannello Oramia</div><h1>I tuoi saloni</h1></div><a class="btn sm" href="#nuovo">+ Nuovo salone</a></div>
-    <div class="card"><div class="twrap"><table class="tbl"><thead><tr><th>Salone</th><th>Reparti</th><th>Prenotazioni 7 gg</th><th>Dal sito</th><th>Piano</th><th class="live-only">Licenza</th><th class="live-only">Titolare</th><th></th></tr></thead><tbody id="adminRows"></tbody></table></div></div>
+    <div class="card"><div class="adm-list" id="adminRows"></div></div>
     <p class="note">Qui vedi solo tu. Ogni salone ha il suo pannello con agenda, clienti e impostazioni: entra con "Apri pannello" per configurarlo insieme al titolare.</p>
     <h2 style="font-size:22px;margin:28px 0 10px">Richieste di attivazione</h2>
     <div class="card"><div class="twrap"><table class="tbl"><thead><tr><th>Quando</th><th>Salone</th><th>Tipo</th><th>Città</th><th>Chi</th><th>WhatsApp</th><th></th></tr></thead><tbody id="askRows"></tbody></table></div></div>
@@ -840,7 +845,7 @@ body:not(.live) .live-only{display:none!important}
   <div id="oImpostazioni" hidden>
     <div class="card">
       <h3>Servizi</h3>
-      <div class="twrap"><table class="tbl"><thead><tr><th>Servizio</th><th class="n">Durata</th><th class="n">Prezzo</th><th>Caparra</th></tr></thead><tbody id="iSvc"></tbody></table></div>
+      <div class="twrap"><table class="tbl"><thead class="svc-head"><tr><th>Servizio</th><th class="n">Durata</th><th class="n">Prezzo</th><th>Caparra</th></tr></thead><tbody id="iSvc"></tbody></table></div>
       <button class="btn ghost sm" id="iAddSvc" style="margin-top:10px">+ Aggiungi servizio</button>
     </div>
     <div class="card">
@@ -1049,7 +1054,7 @@ async function showInvite(code){
   if(!i||!i.valido){$('#lgMsg').textContent='Questo invito non è valido o è scaduto. Chiedine uno nuovo a Oramia.';$('#lgForm').hidden=true;return}
   INV={code,salon:i.salone_id,name:i.nome}; try{localStorage.setItem('oramia_invito',code)}catch(_){}
   $('#lgMsg').textContent=`Crea il tuo accesso a ${i.nome}: scegli l'email e una password (almeno 8 caratteri). Se hai già un account Oramia, entra con quello.`;
-  $('#lgForm').hidden=false; $('#lgOut2').hidden=true; $('#lgUp').textContent='Crea accesso e entra'; $('#lgEmail').focus();
+  $('#lgForm').hidden=false; $('#lgOut2').hidden=true; $('#lgUp').hidden=false; $('#lgNote').hidden=false; $('#lgUp').textContent='Crea accesso e entra'; $('#lgEmail').focus();
 }
 async function finishInvite(){
   let code=INV&&INV.code; if(!code){try{code=localStorage.getItem('oramia_invito')}catch(_){}} if(!code||!AUTH.user)return false;
@@ -1102,7 +1107,7 @@ async function showTrova(){
 }
 $('#trovaQ').addEventListener('input',e=>{TROVA.q=e.target.value;showTrova()});
 $('#trovaGeo').addEventListener('click',()=>{if(!navigator.geolocation){toast('Posizione non disponibile');return}$('#trovaGeo').textContent='Cerco…';navigator.geolocation.getCurrentPosition(p=>{TROVA.pos={lat:p.coords.latitude,lng:p.coords.longitude};$('#trovaGeo').textContent='Vicino a me ✓';showTrova()},()=>{$('#trovaGeo').textContent='Vicino a me';toast('Non riesco a leggere la posizione: scrivi la città')},{timeout:8000})});
-function showLogin(msg){pageOnly('#vLogin');$('#lgMsg').textContent=msg||'Entra con l\'email e la password del tuo salone.';$('#lgForm').hidden=!!AUTH.user;$('#lgOut2').hidden=!AUTH.user}
+function showLogin(msg){pageOnly('#vLogin');$('#lgUp').hidden=true;$('#lgNote').hidden=true;$('#lgMsg').textContent=msg||'Entra con l\'email e la password del tuo salone.';$('#lgForm').hidden=!!AUTH.user;$('#lgOut2').hidden=!AUTH.user}
 /* ---------- stato (localStorage) ---------- */
 const KEY='oramia_v1';
 let S;
@@ -1336,7 +1341,12 @@ const CASSA_ON=false; // pagamenti e cassa: da riattivare più avanti
 $('#vDay').addEventListener('click',()=>{agView='day';drawAgenda()});$('#vWeek').addEventListener('click',()=>{agView='week';drawAgenda()});
 function drawAdmin(){
   const wk=[...Array(7)].map((_,i)=>ymd(addDays(today(),i)));
-  $('#adminRows').innerHTML=Object.keys(SALONS).map(k=>{const s=SALONS[k],bs=S.bookings.filter(b=>b.salon===k&&b.status==='ok'&&wk.includes(b.date));return `<tr><td><b>${s.name}</b><br><span class="note">${s.addr}</span></td><td>${s.cats?s.cats.map(c=>c.name).join(', '):({barber:'Barbiere',beauty:'Estetica',family:'Misto'})[s.brand]}</td><td class="n">${bs.length}</td><td class="n">${bs.filter(b=>b.online).length}</td><td><span class="pill ok">Sito e prenotazioni</span></td>${LIVE?`<td style="white-space:nowrap"><span class="pill ${licenza(s).cls||''}">${licenza(s).txt}</span><br><span style="display:inline-flex;gap:4px;margin-top:6px"><button class="btn ghost sm" data-lic="${k}" data-m="1" title="Attiva o prolunga di un mese">+1 mese</button><button class="btn ghost sm" data-lic="${k}" data-m="12" title="Attiva o prolunga di un anno">+12</button>${s.stato==='sospeso'?`<button class="btn ghost sm" data-lic="${k}" data-st="attivo">Riattiva</button>`:`<button class="btn ghost sm" data-lic="${k}" data-st="sospeso">Sospendi</button>`}</span><br><span style="display:inline-flex;gap:6px;align-items:center;margin-top:8px;font-size:13px;flex-wrap:wrap"><select data-piano="${k}" style="padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:13px">${Object.keys(PLAN_NAME).map(x=>`<option value="${x}" ${s.piano===x?'selected':''}>${PLAN_NAME[x]}</option>`).join('')}</select><label style="display:inline-flex;gap:5px;align-items:center"><input type="checkbox" data-custom="${k}" ${s.addon_custom?'checked':''} style="width:16px;height:16px;accent-color:var(--accent)"> Sito personalizzato 119,99</label></span></td><td style="white-space:nowrap"><input data-own="${k}" placeholder="email del titolare" style="width:180px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)"> <button class="btn ghost sm" data-link="${k}">Collega</button><br><input data-dom="${k}" value="${s.dominio||''}" placeholder="dominio proprio (es. barber-shop.it)" style="width:220px;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)" title="Il cliente mette un CNAME www → oramia.it; qui colleghi il dominio al salone"></td>`:''}<td style="white-space:nowrap">${LIVE?`<button class="btn sm" data-invite="${k}">Invita titolare</button> `:''}<button class="btn ghost sm" data-admin-open="${k}">Apri pannello</button> <a class="btn ghost sm" href="${({barber:'#barberia',beauty:'#estetica',lupi:'#marchetti'})[k]||'#s-'+k}">Vedi sito</a></td></tr>`}).join('');
+  $('#adminRows').innerHTML=Object.keys(SALONS).map(k=>{const s=SALONS[k],bs=S.bookings.filter(b=>b.salon===k&&(b.status==='ok'||b.status==='pending')&&wk.includes(b.date)),on=bs.filter(b=>b.online).length;const dep=s.cats?s.cats.map(c=>c.name).join(', '):s.brand==='barber'?'Barbiere':s.brand==='beauty'?'Estetica':'Parrucchiere';const lic=licenza(s);
+    return `<div class="adm"><div class="top"><div><h3>${s.name}</h3><div class="sub">${dep} · ${s.addr||''}${s.citta?' · '+s.citta:''}</div></div><div class="grp"><span class="pill">${bs.length} appuntamenti 7 gg</span><span class="pill">${on} dal sito</span></div></div>
+    ${LIVE?`<div class="grp"><span class="pill ${lic.cls||''}">${lic.txt}</span><button class="btn ghost sm" data-lic="${k}" data-m="1">+1 mese</button><button class="btn ghost sm" data-lic="${k}" data-m="12">+12</button>${s.stato==='sospeso'?`<button class="btn ghost sm" data-lic="${k}" data-st="attivo">Riattiva</button>`:`<button class="btn ghost sm" data-lic="${k}" data-st="sospeso">Sospendi</button>`}</div>
+    <div class="grp"><label>Piano<select data-piano="${k}">${Object.keys(PLAN_NAME).map(x=>`<option value="${x}" ${s.piano===x?'selected':''}>${PLAN_NAME[x]}</option>`).join('')}</select></label><label style="display:inline-flex;gap:6px;align-items:center;align-self:end;padding-bottom:8px"><input type="checkbox" data-custom="${k}" ${s.addon_custom?'checked':''} style="width:16px;height:16px;accent-color:var(--accent)"> Sito personalizzato 119,99</label></div>
+    <div class="grp"><label>Email del titolare<span style="display:flex;gap:6px"><input data-own="${k}" placeholder="email" style="width:190px"><button class="btn ghost sm" data-link="${k}">Collega</button></span></label><label>Dominio proprio<input data-dom="${k}" value="${s.dominio||''}" placeholder="es. barber-shop.it" style="width:190px"></label></div>`:''}
+    <div class="acts">${LIVE?`<button class="btn sm" data-invite="${k}">Invita titolare</button>`:''}<button class="btn ghost sm" data-admin-open="${k}">Apri pannello</button><a class="btn ghost sm" href="${salonHash(k)}">Vedi sito</a></div></div>`}).join('');
   $('#adminRows').querySelectorAll('[data-admin-open]').forEach(b=>b.addEventListener('click',()=>{oK=b.dataset.adminOpen;adminMode=true;location.hash='#agenda-'+oK}));
   drawAsks();
   if(LIVE){
