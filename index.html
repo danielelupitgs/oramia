@@ -1358,7 +1358,7 @@ function drawAdmin(){
     ${LIVE?`<div class="grp"><span class="pill ${lic.cls||''}">${lic.txt}</span><button class="btn ghost sm" data-lic="${k}" data-m="1">+1 mese</button><button class="btn ghost sm" data-lic="${k}" data-m="12">+12</button>${s.stato==='sospeso'?`<button class="btn ghost sm" data-lic="${k}" data-st="attivo">Riattiva</button>`:`<button class="btn ghost sm" data-lic="${k}" data-st="sospeso">Sospendi</button>`}</div>
     <div class="grp"><label>Piano<select data-piano="${k}">${Object.keys(PLAN_NAME).map(x=>`<option value="${x}" ${s.piano===x?'selected':''}>${PLAN_NAME[x]}</option>`).join('')}</select></label><label style="display:inline-flex;gap:6px;align-items:center;align-self:end;padding-bottom:8px"><input type="checkbox" data-custom="${k}" ${s.addon_custom?'checked':''} style="width:16px;height:16px;accent-color:var(--accent)"> Sito personalizzato 119,99</label></div>
     <div class="grp"><label>Email del titolare<span style="display:flex;gap:6px;flex-wrap:wrap"><input data-own="${k}" placeholder="email" style="width:190px"><button class="btn ghost sm" data-link="${k}" title="Collega un account già registrato">Collega</button><button class="btn ghost sm" data-cred="${k}" title="Crea o reimposta email e password">Crea accesso</button></span></label><label>Dominio proprio<input data-dom="${k}" value="${s.dominio||''}" placeholder="es. barber-shop.it" style="width:190px"></label></div>`:''}
-    <div class="acts">${LIVE?`<button class="btn sm" data-invite="${k}">Invita titolare</button>`:''}<button class="btn ghost sm" data-admin-open="${k}">Apri pannello</button><a class="btn ghost sm" href="${salonHash(k)}">Vedi sito</a></div></div>`}).join('')||'<p class="note">Nessun locale ancora. Crea il primo con "Nuovo salone".</p>';
+    <div class="acts">${LIVE?`<button class="btn sm" data-invite="${k}">Invita titolare</button>`:''}<button class="btn ghost sm" data-admin-open="${k}">Apri pannello</button><a class="btn ghost sm" href="${salonHash(k)}">Vedi sito</a></div></div>`}).join('')||'<div class="card" style="text-align:center;padding:30px"><h3 style="margin-bottom:6px">Nessun locale ancora</h3><p class="note" style="margin:0 0 14px">Crea il primo: nome, reparti, operatori, orari e l\'accesso del titolare. Da lì si sblocca tutto il resto.</p><a class="btn" href="#nuovo">Crea il primo locale</a></div>';
   $('#adminRows').querySelectorAll('[data-admin-open]').forEach(b=>b.addEventListener('click',()=>{oK=b.dataset.adminOpen;adminMode=true;location.hash='#agenda-'+oK}));
   drawAsks();
   if(LIVE){
@@ -1402,6 +1402,16 @@ function drawOwner(){
     if(!adminPage&&!ownerLoaded[oK]){ownerLoaded[oK]=1;liveLoadOwner(oK).then(drawOwner);return}
     $('#vLogin').hidden=true;$('#vOwner').hidden=false; liveWatch(oK);
   }
+  const adminOnly=oTab==='oramia'||oTab==='nuovo';
+  if(adminOnly&&(!oK||!SALONS[oK])){
+    $('#vLogin').hidden=true;$('#vOwner').hidden=false;fillSalonSelect();
+    $('#ownerTop').hidden=true;$('#ownerTabs').hidden=true;$('#adminSel').hidden=true;const bn0=$('#licBanner');if(bn0)bn0.hidden=true;
+    for(const id of ['#oAgenda','#oStat','#oClienti','#oMessaggi','#oImpostazioni','#oCassa'])$(id).hidden=true;
+    $('#oAdmin').hidden=oTab!=='oramia';$('#oNuovo').hidden=oTab!=='nuovo';
+    if(oTab==='nuovo'){drawWizard();drawColors()} else drawAdmin();
+    return;
+  }
+  if(!oK||!SALONS[oK]){if(LIVE&&AUTH.admin){location.hash='#oramia';return}showLogin('Nessun locale disponibile.');return}
   fillSalonSelect();
   const OPR=ROLE(oK)==='operatore';
   $('#ownerTabs').innerHTML=(OPR?[['agenda','Agenda'],...(PLAN(SALONS[oK])==='start'?[]:[['messaggi','Messaggi']])]:[['agenda','Agenda'],...(CASSA_ON?[['cassa','Cassa']]:[]),['clienti','Clienti'],...(PLAN(SALONS[oK])==='start'?[]:[['messaggi','Messaggi']]),['statistiche','Statistiche'],['impostazioni','Impostazioni']]).map(t=>`<a href="#${t[0]}-${oK}" data-nav="${t[0]}">${t[1]}</a>`).join('');
