@@ -504,6 +504,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .s-foot{padding-block:26px 96px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 body.live .demobar,body.live .live-off,body.live #iReset,body.live .demo{display:none!important}
 body:not(.live) .live-only{display:none!important}
+body.native a[href="#home"]{pointer-events:none;text-decoration:none}body.native .trova .back{display:none}body.app-clienti #sOwnerLink{display:none}
 .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:20;box-shadow:0 10px 30px #0004;padding:15px 28px;font-size:17px}
 @media (min-width:761px){.fab{left:auto;right:max(24px,env(safe-area-inset-right,0px));transform:none;opacity:0;pointer-events:none;transition:opacity .2s}.fab.show{opacity:1;pointer-events:auto}}
 </style>
@@ -1015,7 +1016,7 @@ const BASE=(()=>{const m=location.pathname.match(/^(\/functions\/v1\/[^\/]+|\/or
 const PUB=LIVE&&location.protocol!=='file:'&&!NATIVE&&location.hostname!=='www.oramia.it'&&location.hostname!=='oramia.it'?location.origin+BASE+'/#':'https://www.oramia.it/';
 const AUTH={user:null,admin:false,mine:[],ruoli:{}};
 const ROLE=k=>!LIVE?'titolare':AUTH.admin?'admin':(AUTH.ruoli[k]||null);
-document.body.classList.toggle('live',LIVE);
+document.body.classList.toggle('live',LIVE);document.body.classList.toggle('native',NATIVE);document.body.classList.toggle('app-clienti',NATIVE&&APPKIND==='clienti');
 const rowToSalon=r=>({...r.dati,brand:r.brand,name:r.nome,stato:r.stato,prova_fino:r.prova_fino,pagato_fino:r.pagato_fino,addon_look:!!r.addon_look,addon_custom:!!r.addon_custom,piano:r.piano||'pro',citta:r.citta,lat:r.lat,lng:r.lng,in_elenco:r.in_elenco!==false,codice:r.codice,dominio:r.dominio||null,gruppo:r.gruppo,codice_crm:r.codice_crm,custom:true,reviews:(r.dati&&r.dati.reviews)||[]});
 const PLAN=s=>LIVE?(s.piano||'pro'):'look';
 const salonHash=k=>!LIVE?(({barber:'#barberia',beauty:'#estetica',lupi:'#marchetti'})[k]||'#s-'+k):'#'+k;
@@ -1651,7 +1652,9 @@ $('#askForm').addEventListener('submit',async e=>{
 /* ---------- routing ---------- */
 function route(){
   if(!$('#sheet').hidden){$('#sheet').hidden=true;document.body.style.overflow='';B=null}
-  let h=(location.hash||'#home').slice(1); if(LIVE&&h.startsWith('attiva-')){showInvite(h.slice(7));return} if(h.startsWith('r-')){showReview(h.slice(2));return} if(h==='trova'){showTrova();return} if(h.startsWith('prenota-')){const c=h.slice(8);const k=Object.keys(SALONS).find(x=>SALONS[x].codice===c||x===c);if(k){showScheda(k);return}} if(LIVE&&SALONS[h]&&!CUSTOM(SALONS[h])){showScheda(h);return} if(h.startsWith('h-')){const el=document.getElementById(h);if(!$('#vHome').hidden&&el){el.scrollIntoView({behavior:'smooth'});return}h='home'}
+  let h=(location.hash||'#home').slice(1);
+  if(NATIVE&&(h==='home'||h.startsWith('h-'))){location.hash=APPKIND==='clienti'?'#trova':'#agenda';return}
+  if(NATIVE&&APPKIND==='clienti'&&/^(agenda|cassa|clienti|messaggi|statistiche|impostazioni|nuovo|oramia)(-|$)/.test(h)){location.hash='#trova';return} if(LIVE&&h.startsWith('attiva-')){showInvite(h.slice(7));return} if(h.startsWith('r-')){showReview(h.slice(2));return} if(h==='trova'){showTrova();return} if(h.startsWith('prenota-')){const c=h.slice(8);const k=Object.keys(SALONS).find(x=>SALONS[x].codice===c||x===c);if(k){showScheda(k);return}} if(LIVE&&SALONS[h]&&!CUSTOM(SALONS[h])){showScheda(h);return} if(h.startsWith('h-')){const el=document.getElementById(h);if(!$('#vHome').hidden&&el){el.scrollIntoView({behavior:'smooth'});return}h='home'}
   const mt=h.match(/^(agenda|cassa|clienti|messaggi|statistiche|impostazioni)-(.+)$/);
   if(mt&&SALONS[mt[2]]){oK=mt[2];h=mt[1];if(h==='cassa'&&!CASSA_ON){location.replace('#agenda-'+oK);return}}
   else if(['agenda','cassa','clienti','messaggi','statistiche','impostazioni'].includes(h)){location.replace('#'+h+'-'+oK);return}
