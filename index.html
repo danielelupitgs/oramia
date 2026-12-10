@@ -1035,7 +1035,7 @@ const licenza=s=>{if(!LIVE||!s.stato)return{ok:true,txt:'',days:null};const t=ym
 const rowToBooking=r=>({id:r.id,salon:r.salone_id,date:r.data,start:r.inizio,dur:r.durata,svcs:r.servizi||[],svc:(r.servizi||[])[0],staff:r.operatore,name:r.nome,phone:r.telefono,note:r.note,status:r.stato,online:r.online,created:Date.parse(r.creata_il),token:r.token});
 const itErr=m=>({'Invalid login credentials':'email o password sbagliate','Email not confirmed':'devi prima confermare l\'email (controlla la posta)','User already registered':'esiste già un account con questa email','Password should be at least 6 characters':'password troppo corta'})[m]||m;
 let ownerLoaded={};
-let LOCKED=NATIVE&&APPKIND==='pro', hiddenAt=0;
+let LOCKED=NATIVE&&(APPKIND==='pro'||APPKIND==='admin'), hiddenAt=0;
 function showLock(){pageOnly('#vLogin');$('#lgMsg').textContent='Bentornato. Inserisci la password per continuare.';$('#lgForm').hidden=false;$('#lgUp').hidden=true;$('#lgNote').hidden=true;$('#lgOut2').hidden=false;$('#lgOut2').textContent='Cambia account';$('#lgEmail').value=AUTH.user.email;$('#lgEmail').readOnly=true;$('#lgPass').value='';setTimeout(()=>$('#lgPass').focus(),50)}
 async function liveLoadSalons(){const {data,error}=await sb.from('saloni').select('*');if(error)throw error;for(const k of Object.keys(SALONS))delete SALONS[k];for(const r of data){SALONS[r.id]=rowToSalon(r);S.cfg[r.id]=r.config||{};S.custom[r.id]=SALONS[r.id]}}
 let syncT; function liveSync(){if(!LIVE||!AUTH.user||!oK||!SALONS[oK])return;const k=oK;clearTimeout(syncT);syncT=setTimeout(async()=>{const {brand,name,stato,gruppo,codice_crm,custom,prova_fino,pagato_fino,addon_look,addon_custom,piano,citta,lat,lng,in_elenco,codice,dominio,...dati}=SALONS[k];const {error}=await sb.from('saloni').update({nome:name,brand,dati,config:S.cfg[k],citta:citta||null,lat:lat||null,lng:lng||null,in_elenco:in_elenco!==false,aggiornato_il:new Date().toISOString()}).eq('id',k);if(error)toast('Salvataggio non riuscito: '+error.message)},500)}
@@ -1119,7 +1119,7 @@ async function showTrova(){
 }
 $('#trovaQ').addEventListener('input',e=>{TROVA.q=e.target.value;showTrova()});
 $('#trovaGeo').addEventListener('click',()=>{if(!navigator.geolocation){toast('Posizione non disponibile');return}$('#trovaGeo').textContent='Cerco…';navigator.geolocation.getCurrentPosition(p=>{TROVA.pos={lat:p.coords.latitude,lng:p.coords.longitude};$('#trovaGeo').textContent='Vicino a me ✓';showTrova()},()=>{$('#trovaGeo').textContent='Vicino a me';toast('Non riesco a leggere la posizione: scrivi la città')},{timeout:8000})});
-function showLogin(msg){pageOnly('#vLogin');$('#lgUp').hidden=!(NATIVE&&APPKIND==='pro');$('#lgNote').hidden=!(NATIVE&&APPKIND==='pro');$('#lgNote').textContent='Non hai ancora un accesso? Crealo con la tua email: Oramia lo collegherà al tuo locale.';$('#lgUp').textContent='Crea account';$('#lgApp').hidden=NATIVE||!AUTH.user;$('#lgAppLink').href=APP_PRO_URL;$('#lgMsg').textContent=msg||'Entra con l\'email e la password del tuo salone.';$('#lgForm').hidden=!!AUTH.user;$('#lgOut2').hidden=!AUTH.user}
+function showLogin(msg){pageOnly('#vLogin');$('#lgUp').hidden=!(NATIVE&&APPKIND==='pro');$('#lgNote').hidden=!(NATIVE&&APPKIND==='pro');$('#vLogin h1').textContent=NATIVE&&APPKIND==='admin'?'Oramia Admin':'Area titolari';$('#lgNote').textContent='Non hai ancora un accesso? Crealo con la tua email: Oramia lo collegherà al tuo locale.';$('#lgUp').textContent='Crea account';$('#lgApp').hidden=NATIVE||!AUTH.user;$('#lgAppLink').href=APP_PRO_URL;$('#lgMsg').textContent=msg||'Entra con l\'email e la password del tuo salone.';$('#lgForm').hidden=!!AUTH.user;$('#lgOut2').hidden=!AUTH.user}
 /* ---------- stato (localStorage) ---------- */
 const KEY='oramia_v1';
 let S;
@@ -1136,7 +1136,7 @@ function seed(){
 }
 function load(){try{const s=localStorage.getItem(KEY);if(s){S=JSON.parse(s);return}}catch(_){}S=seed();}
 function save(){if(LIVE){liveSync();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
-if(LIVE){S={bookings:[],notes:{},cfg:{},msgs:[],custom:{}};try{await liveLoadSalons()}catch(e){console.error(e);toast('Database non raggiungibile')}if((NATIVE||window.ORAMIA_FORCE_LIVE)&&!location.hash)location.hash=APPKIND==='clienti'?'#trova':'#agenda';
+if(LIVE){S={bookings:[],notes:{},cfg:{},msgs:[],custom:{}};try{await liveLoadSalons()}catch(e){console.error(e);toast('Database non raggiungibile')}if((NATIVE||window.ORAMIA_FORCE_LIVE)&&!location.hash)location.hash=APPKIND==='clienti'?'#trova':APPKIND==='admin'?'#oramia':'#agenda';
 const HOSTK=Object.keys(SALONS).find(x=>SALONS[x].dominio&&location.hostname.replace(/^www\./,'')===SALONS[x].dominio.replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/$/,''));if(HOSTK&&!location.hash)location.hash='#'+HOSTK;oK=Object.keys(SALONS).find(k=>!isDemoSalon(SALONS[k]))||Object.keys(SALONS)[0]||'';const pth=location.protocol==='file:'?'':location.pathname.slice(BASE.length).replace(/^\/+|\/+$/g,'');if(pth&&pth!=='index.html'){const h=pth.startsWith('p/')?'p-'+pth.slice(2):pth.startsWith('r/')?'r-'+pth.slice(2):pth.startsWith('prenota/')?'prenota-'+pth.slice(8):pth.startsWith('attiva/')?'attiva-'+pth.slice(7):pth==='pannello'?'agenda':decodeURIComponent(pth);try{history.replaceState(null,'',BASE+'/#'+h)}catch(_){location.hash='#'+h}}}else load();
 S.custom=S.custom||{};
 for(const k in S.custom){SALONS[k]=S.custom[k]}
@@ -1394,8 +1394,10 @@ $('#cPrev').addEventListener('click',()=>{cDay=addDays(cDay,-1);drawCassa()});$(
 function drawOwner(){
   if(LIVE){
     const adminPage=oTab==='oramia'||oTab==='nuovo';
-    if(!AUTH.user){showLogin();return}
+    if(!AUTH.user){showLogin(NATIVE&&APPKIND==='admin'?'Accesso amministratore Oramia.':undefined);return}
     if(LOCKED){showLock();return}
+    if(NATIVE&&APPKIND==='admin'&&!AUTH.admin){showLogin('Questa app è riservata all\'amministrazione Oramia. Per il tuo locale usa Oramia Pro.');return}
+    if(NATIVE&&APPKIND==='pro'&&AUTH.admin){showLogin('Questo è un account amministratore: usa l\'app Oramia Admin. In Oramia Pro entra con l\'account del titolare.');return}
     if(adminPage&&!AUTH.admin){showLogin('Questa pagina è riservata a Oramia.');return}
     if(!adminPage&&!AUTH.admin&&!AUTH.mine.includes(oK)){if(AUTH.mine.length){oK=AUTH.mine[0];location.hash='#'+oTab+'-'+oK;return}showLogin('Il tuo account ('+AUTH.user.email+') non è ancora collegato a nessun salone. Scrivi a Oramia per l\'attivazione.');return}
     adminMode=AUTH.admin||AUTH.mine.length>1;
@@ -1700,7 +1702,7 @@ $('#askForm').addEventListener('submit',async e=>{
 function route(){
   if(!$('#sheet').hidden){$('#sheet').hidden=true;document.body.style.overflow='';B=null}
   let h=(location.hash||'#home').slice(1);
-  if(NATIVE&&(h==='home'||h.startsWith('h-'))){location.hash=APPKIND==='clienti'?'#trova':'#agenda';return}
+  if(NATIVE&&(h==='home'||h.startsWith('h-'))){location.hash=APPKIND==='clienti'?'#trova':APPKIND==='admin'?'#oramia':'#agenda';return}
   if(NATIVE&&APPKIND==='clienti'&&/^(agenda|cassa|clienti|messaggi|statistiche|impostazioni|nuovo|oramia)(-|$)/.test(h)){location.hash='#trova';return} if(LIVE&&h.startsWith('attiva-')){showInvite(h.slice(7));return} if(h.startsWith('r-')){showReview(h.slice(2));return} if(h==='trova'){showTrova();return} if(h.startsWith('prenota-')){const c=h.slice(8);const k=Object.keys(SALONS).find(x=>SALONS[x].codice===c||x===c);if(k){showScheda(k);return}} if(LIVE&&SALONS[h]&&!CUSTOM(SALONS[h])){showScheda(h);return} if(h.startsWith('h-')){const el=document.getElementById(h);if(!$('#vHome').hidden&&el){el.scrollIntoView({behavior:'smooth'});return}h='home'}
   const mt=h.match(/^(agenda|cassa|clienti|messaggi|statistiche|impostazioni)-(.+)$/);
   if(mt&&SALONS[mt[2]]){oK=mt[2];h=mt[1];if(h==='cassa'&&!CASSA_ON){location.replace('#agenda-'+oK);return}}
@@ -1720,12 +1722,12 @@ function route(){
 if(LIVE){
   const {data:{session}}=await sb.auth.getSession(); await liveSetUser(session&&session.user); if(AUTH.user&&!AUTH.admin){try{if(localStorage.getItem('oramia_invito'))await finishInvite()}catch(_){}}
   sb.auth.onAuthStateChange((ev,s)=>{if(ev==='INITIAL_SESSION')return;if(ev==='SIGNED_IN')LOCKED=false;liveSetUser(s&&s.user).then(async()=>{ownerLoaded={};if(ev==='SIGNED_IN'&&await finishInvite())return;if(ev==='SIGNED_IN'&&!location.hash.match(/^#(agenda|clienti|messaggi|impostazioni|oramia|nuovo)/))location.hash=AUTH.admin?'#oramia':'#agenda';route()})});
-  $('#lgIn').addEventListener('click',async()=>{const {error}=await sb.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});if(error){toast('Accesso non riuscito: '+itErr(error.message));return}if(LOCKED){LOCKED=false;$('#lgEmail').readOnly=false;$('#lgOut2').textContent='Esci';location.hash='#agenda';route()}});
-  document.addEventListener('visibilitychange',()=>{if(!NATIVE||APPKIND!=='pro'||!AUTH.user)return;if(document.hidden){hiddenAt=Date.now();return}if(Date.now()-hiddenAt>5*60*1000){LOCKED=true}if(!$('#sheet').hidden){$('#sheet').hidden=true;document.body.style.overflow='';B=null}location.hash='#agenda-'+(oK||'');route()});
+  $('#lgIn').addEventListener('click',async()=>{const {error}=await sb.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});if(error){toast('Accesso non riuscito: '+itErr(error.message));return}if(LOCKED){LOCKED=false;$('#lgEmail').readOnly=false;$('#lgOut2').textContent='Esci';location.hash=APPKIND==='admin'?'#oramia':'#agenda';route()}});
+  document.addEventListener('visibilitychange',()=>{if(!NATIVE||APPKIND==='clienti'||!AUTH.user)return;if(document.hidden){hiddenAt=Date.now();return}if(Date.now()-hiddenAt>5*60*1000){LOCKED=true}if(!$('#sheet').hidden){$('#sheet').hidden=true;document.body.style.overflow='';B=null}location.hash=APPKIND==='admin'?'#oramia':'#agenda-'+(oK||'');route()});
   $('#lgPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lgIn').click()});
   $('#lgUp').addEventListener('click',async()=>{const email=$('#lgEmail').value.trim(),password=$('#lgPass').value;if(!email||password.length<8){toast('Scrivi l\'email e una password di almeno 8 caratteri');return}const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+'/#agenda'}});if(error){toast(itErr(error.message));return}toast(data.session?'Account creato':'Ti abbiamo mandato un\'email: apri il link per confermare l\'account, poi torna qui ed entra'+(INV?': il collegamento al salone si completa da solo.':'.'))});
   $('#lgReset').addEventListener('click',async()=>{const email=$('#lgEmail').value.trim();if(!email){toast('Scrivi prima la tua email');return}const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/#agenda'});toast(error?itErr(error.message):'Email inviata: segui il link per scegliere una nuova password')});
-  for(const id of ['#lgOut','#lgOut2'])$(id).addEventListener('click',async()=>{await sb.auth.signOut();LOCKED=NATIVE&&APPKIND==='pro';$('#lgEmail').readOnly=false;$('#lgEmail').value='';$('#lgOut2').textContent='Esci';ownerLoaded={};location.hash=NATIVE?(APPKIND==='clienti'?'#trova':'#agenda'):'#home';route()});
+  for(const id of ['#lgOut','#lgOut2'])$(id).addEventListener('click',async()=>{await sb.auth.signOut();LOCKED=NATIVE&&(APPKIND==='pro'||APPKIND==='admin');$('#lgEmail').readOnly=false;$('#lgEmail').value='';$('#lgOut2').textContent='Esci';ownerLoaded={};location.hash=NATIVE?(APPKIND==='clienti'?'#trova':APPKIND==='admin'?'#oramia':'#agenda'):'#home';route()});
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eye]');if(!b)return;const i=document.getElementById(b.dataset.eye);const show=i.type==='password';i.type=show?'text':'password';b.setAttribute('aria-pressed',show);b.setAttribute('aria-label',show?'Nascondi password':'Mostra password')});
 window.addEventListener('hashchange',route);

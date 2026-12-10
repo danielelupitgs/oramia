@@ -5,3 +5,6 @@ app/android/
 app-clienti/node_modules/
 app-clienti/www/
 app-clienti/android/
+app-admin/node_modules/
+app-admin/www/
+app-admin/android/
