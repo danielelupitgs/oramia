@@ -1,0 +1,11 @@
+{
+  "appId": "it.oramia.clienti",
+  "appName": "Oramia",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

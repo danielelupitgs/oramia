@@ -2,3 +2,6 @@ app/node_modules/
 app/www/
 app/android/
 *.apk
+app-clienti/node_modules/
+app-clienti/www/
+app-clienti/android/

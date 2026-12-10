@@ -1,7 +1,11 @@
 {
   "appId": "it.oramia.app",
-  "appName": "Oramia",
+  "appName": "Oramia Pro",
   "webDir": "www",
-  "android": { "allowMixedContent": false },
-  "server": { "androidScheme": "https" }
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
 }

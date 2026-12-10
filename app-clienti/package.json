@@ -1,0 +1,17 @@
+{
+  "name": "oramia-clienti",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Oramia: app titolari e prenotazioni",
+  "scripts": {
+    "sync": "node sync-www.js && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}

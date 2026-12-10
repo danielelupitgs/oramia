@@ -688,6 +688,8 @@ body:not(.live) .live-only{display:none!important}
 .week .wd h4{margin:0 0 6px;font-size:13px;font-weight:600}
 .week .wd h4 small{color:var(--muted);font-weight:400}
 .week .wd.today h4{color:var(--accent)}
+@media (max-width:640px){.week{grid-template-columns:1fr;gap:6px;overflow:visible}.week .wd{display:grid;grid-template-columns:92px 1fr;gap:4px 10px;align-items:start}.week .wd h4{margin:0}.week .wd.closed{opacity:.6}}
+@media (min-width:641px) and (max-width:900px){.week{grid-template-columns:repeat(4,1fr)}}
 .week .wd.closed{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 7px)}
 .week .it{font-size:12px;padding:4px 6px;border-radius:6px;background:var(--tint);border-left:3px solid var(--accent);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .week .it.noshow{border-left-color:var(--warn);opacity:.7}.week .it.done{border-left-color:var(--ok)}
@@ -1004,6 +1006,7 @@ const BRANDS={barber:'Bottega',beauty:'Porcellana',family:'Famiglia',studio:'Stu
 const SB_URL='https://qlcjwilewgrdbwkmrwih.supabase.co', SB_KEY='sb_publishable_LmkrU2t8eSP3siDSgyUL8w_yGeOH2Fk';
 const QS=new URLSearchParams(location.search);
 const NATIVE=!!window.Capacitor||location.protocol==='capacitor:';
+const APPKIND=window.ORAMIA_APP||(NATIVE?'pro':'web'); // 'pro' = app titolari, 'clienti' = app clienti, 'web' = sito
 const LANCIO=true; // fascia "anteprima" sulla vetrina: da spegnere al lancio
 const isDemoSalon=s=>!!(s&&s.demo);
 const LIVE=!!window.supabase&&!QS.has('demo')&&(QS.has('live')||NATIVE||!/claude|localhost|^$/.test(location.hostname));
@@ -1120,7 +1123,7 @@ function seed(){
 }
 function load(){try{const s=localStorage.getItem(KEY);if(s){S=JSON.parse(s);return}}catch(_){}S=seed();}
 function save(){if(LIVE){liveSync();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
-if(LIVE){S={bookings:[],notes:{},cfg:{},msgs:[],custom:{}};try{await liveLoadSalons()}catch(e){console.error(e);toast('Database non raggiungibile')}if(NATIVE&&!location.hash)location.hash='#agenda';
+if(LIVE){S={bookings:[],notes:{},cfg:{},msgs:[],custom:{}};try{await liveLoadSalons()}catch(e){console.error(e);toast('Database non raggiungibile')}if(NATIVE&&!location.hash)location.hash=APPKIND==='clienti'?'#trova':'#agenda';
 const HOSTK=Object.keys(SALONS).find(x=>SALONS[x].dominio&&location.hostname.replace(/^www\./,'')===SALONS[x].dominio.replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/$/,''));if(HOSTK&&!location.hash)location.hash='#'+HOSTK;oK=Object.keys(SALONS)[0]||'';const pth=location.pathname.slice(BASE.length).replace(/^\/+|\/+$/g,'');if(pth&&pth!=='index.html'){const h=pth.startsWith('p/')?'p-'+pth.slice(2):pth.startsWith('r/')?'r-'+pth.slice(2):pth.startsWith('prenota/')?'prenota-'+pth.slice(8):pth.startsWith('attiva/')?'attiva-'+pth.slice(7):pth==='pannello'?'agenda':decodeURIComponent(pth);history.replaceState(null,'',BASE+'/#'+h)}}else load();
 S.custom=S.custom||{};
 for(const k in S.custom){SALONS[k]=S.custom[k]}
