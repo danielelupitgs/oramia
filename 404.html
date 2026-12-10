@@ -838,7 +838,12 @@ body:not(.cassa) #iSvc td:nth-child(4),body:not(.cassa) .svc-head th:nth-child(4
       <h3 style="font-size:16px;margin:6px 0 8px">Chi lavora</h3>
       <div id="nStaff"></div>
       <button class="btn ghost sm" id="nAddStaff">+ Aggiungi persona</button>
-      <div class="nav" style="justify-content:flex-end"><button class="btn" id="nCreate">Crea il sito</button></div>
+      <div class="live-only" style="border-top:1px solid var(--line);padding-top:14px;margin-top:6px">
+        <h3 style="font-size:16px;margin-bottom:4px">Accesso del titolare <span class="note" style="font-weight:400">(facoltativo)</span></h3>
+        <p class="note" style="margin:0 0 8px">Se compili email e password, l'accesso nasce subito: il titolare scarica Oramia Pro dal QR ed entra con queste credenziali. Se lasci vuoto, potrà registrarsi da solo e lo colleghi dopo.</p>
+        <div class="row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px"><label class="field">Email del titolare<input id="nEmail" type="email" placeholder="nome@esempio.it"></label><label class="field">Password iniziale<span style="display:flex;gap:6px"><input id="nPass" placeholder="almeno 8 caratteri"><button class="btn ghost sm" type="button" id="nGenPass">Genera</button></span></label></div>
+      </div>
+      <div class="nav" style="justify-content:flex-end"><button class="btn" id="nCreate">Crea il locale</button></div>
     </div>
   </div>
 
@@ -851,6 +856,7 @@ body:not(.cassa) #iSvc td:nth-child(4),body:not(.cassa) .svc-head th:nth-child(4
     <div class="card">
       <h3>Operatori</h3>
       <div id="iStaff"></div>
+      <div class="live-only" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><p class="note" style="margin:0 0 8px">Il tuo accesso: <b id="iMyEmail"></b></p><span style="display:flex;gap:6px;flex-wrap:wrap"><input id="iNewPass" type="password" placeholder="nuova password (min 8)" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font:inherit"><button class="btn ghost sm" id="iChangePass">Cambia password</button></span></div>
       <div class="live-only" id="iAppBox" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><p class="note" style="margin:0 0 8px">App per il telefono: <b>Oramia Pro</b> per te e i collaboratori (agenda, avvisi), con le stesse credenziali.</p><a class="btn ghost sm" href="https://github.com/danielelupitgs/oramia/releases/download/apk/oramia-pro.apk" target="_blank" rel="noopener">Scarica Oramia Pro (Android)</a></div>
       <div class="live-only" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><p class="note" style="margin:0 0 8px">Accessi dei collaboratori all'app: vedono l'agenda, accettano e chiudono gli appuntamenti, non possono modificare servizi, orari o impostazioni.</p><div id="iAccounts" class="note"></div><button class="btn ghost sm" id="iInviteOp" style="margin-top:8px">Invita un collaboratore</button></div>
       <button class="btn ghost sm" id="iAddStaff" style="margin-top:6px">+ Aggiungi operatore</button>
@@ -1112,7 +1118,7 @@ async function showTrova(){
 }
 $('#trovaQ').addEventListener('input',e=>{TROVA.q=e.target.value;showTrova()});
 $('#trovaGeo').addEventListener('click',()=>{if(!navigator.geolocation){toast('Posizione non disponibile');return}$('#trovaGeo').textContent='Cerco…';navigator.geolocation.getCurrentPosition(p=>{TROVA.pos={lat:p.coords.latitude,lng:p.coords.longitude};$('#trovaGeo').textContent='Vicino a me ✓';showTrova()},()=>{$('#trovaGeo').textContent='Vicino a me';toast('Non riesco a leggere la posizione: scrivi la città')},{timeout:8000})});
-function showLogin(msg){pageOnly('#vLogin');$('#lgUp').hidden=true;$('#lgNote').hidden=true;$('#lgApp').hidden=NATIVE||!AUTH.user;$('#lgAppLink').href=APP_PRO_URL;$('#lgMsg').textContent=msg||'Entra con l\'email e la password del tuo salone.';$('#lgForm').hidden=!!AUTH.user;$('#lgOut2').hidden=!AUTH.user}
+function showLogin(msg){pageOnly('#vLogin');$('#lgUp').hidden=!(NATIVE&&APPKIND==='pro');$('#lgNote').hidden=!(NATIVE&&APPKIND==='pro');$('#lgNote').textContent='Non hai ancora un accesso? Crealo con la tua email: Oramia lo collegherà al tuo locale.';$('#lgUp').textContent='Crea account';$('#lgApp').hidden=NATIVE||!AUTH.user;$('#lgAppLink').href=APP_PRO_URL;$('#lgMsg').textContent=msg||'Entra con l\'email e la password del tuo salone.';$('#lgForm').hidden=!!AUTH.user;$('#lgOut2').hidden=!AUTH.user}
 /* ---------- stato (localStorage) ---------- */
 const KEY='oramia_v1';
 let S;
@@ -1192,7 +1198,7 @@ function renderSalon(k){
     $('#sSvcSec').hidden=false; $('#sTeamTitle').textContent='Chi vi accoglie';
     $('#sServices').innerHTML=c.services.map(x=>`<li><span class="min">${x.dur}<small>min</small></span><span class="n">${x.name}</span><span class="p">${eur(x.price)}</span><button class="btn ghost sm" data-book="${x.id}">Prenota</button><span class="d">${x.desc||''}</span></li>`).join('');
   } else if(s.brand==='family'){
-    $('#sHero').innerHTML=`<div class="fam"><h1>${s.claim}</h1><p>${s.intro}</p><div class="doors">${s.cats.map(ct=>{const first=c.services.find(x=>x.cat===ct.id);const nn=first?nextFree(k,first.id,ct.id):null;return `<button class="door" data-book-cat="${ct.id}"><b>${ct.name}</b><span>${ct.who}</span><i>${nn?'Primo posto: '+whenTxt(nn):'Vedi orari'}</i></button>`}).join('')}</div></div>`;
+    $('#sHero').innerHTML=`<div class="fam"><h1>${s.claim}</h1><p>${s.intro}</p><div class="doors">${(s.cats||[]).map(ct=>{const first=c.services.find(x=>x.cat===ct.id);const nn=first?nextFree(k,first.id,ct.id):null;return `<button class="door" data-book-cat="${ct.id}"><b>${ct.name}</b><span>${ct.who}</span><i>${nn?'Primo posto: '+whenTxt(nn):'Vedi orari'}</i></button>`}).join('')}</div></div>`;
     $('#sSvcSec').hidden=false; $('#sTeamTitle').textContent='Chi lavora qui';
     $('#sServices').innerHTML=s.cats.map(ct=>`<li style="display:block;border:0;padding:0"><div class="svc-group"><h3>${ct.name}</h3><p class="by">${ct.who}</p><ul class="svc-list">${c.services.filter(x=>x.cat===ct.id).map(x=>`<li><span class="min">${x.dur}<small>min</small></span><span class="n">${x.name}</span><span class="p">${eur(x.price)}</span><button class="btn ghost sm" data-book="${x.id}">Prenota</button><span class="d">${x.desc||''}</span></li>`).join('')}</ul></div></li>`).join('');
   } else {
@@ -1351,12 +1357,13 @@ function drawAdmin(){
     return `<div class="adm"><div class="top"><div><h3>${s.name}</h3><div class="sub">${dep} · ${s.addr||''}${s.citta?' · '+s.citta:''}</div></div><div class="grp"><span class="pill">${bs.length} appuntamenti 7 gg</span><span class="pill">${on} dal sito</span></div></div>
     ${LIVE?`<div class="grp"><span class="pill ${lic.cls||''}">${lic.txt}</span><button class="btn ghost sm" data-lic="${k}" data-m="1">+1 mese</button><button class="btn ghost sm" data-lic="${k}" data-m="12">+12</button>${s.stato==='sospeso'?`<button class="btn ghost sm" data-lic="${k}" data-st="attivo">Riattiva</button>`:`<button class="btn ghost sm" data-lic="${k}" data-st="sospeso">Sospendi</button>`}</div>
     <div class="grp"><label>Piano<select data-piano="${k}">${Object.keys(PLAN_NAME).map(x=>`<option value="${x}" ${s.piano===x?'selected':''}>${PLAN_NAME[x]}</option>`).join('')}</select></label><label style="display:inline-flex;gap:6px;align-items:center;align-self:end;padding-bottom:8px"><input type="checkbox" data-custom="${k}" ${s.addon_custom?'checked':''} style="width:16px;height:16px;accent-color:var(--accent)"> Sito personalizzato 119,99</label></div>
-    <div class="grp"><label>Email del titolare<span style="display:flex;gap:6px"><input data-own="${k}" placeholder="email" style="width:190px"><button class="btn ghost sm" data-link="${k}">Collega</button></span></label><label>Dominio proprio<input data-dom="${k}" value="${s.dominio||''}" placeholder="es. barber-shop.it" style="width:190px"></label></div>`:''}
+    <div class="grp"><label>Email del titolare<span style="display:flex;gap:6px;flex-wrap:wrap"><input data-own="${k}" placeholder="email" style="width:190px"><button class="btn ghost sm" data-link="${k}" title="Collega un account già registrato">Collega</button><button class="btn ghost sm" data-cred="${k}" title="Crea o reimposta email e password">Crea accesso</button></span></label><label>Dominio proprio<input data-dom="${k}" value="${s.dominio||''}" placeholder="es. barber-shop.it" style="width:190px"></label></div>`:''}
     <div class="acts">${LIVE?`<button class="btn sm" data-invite="${k}">Invita titolare</button>`:''}<button class="btn ghost sm" data-admin-open="${k}">Apri pannello</button><a class="btn ghost sm" href="${salonHash(k)}">Vedi sito</a></div></div>`}).join('')||'<p class="note">Nessun locale ancora. Crea il primo con "Nuovo salone".</p>';
   $('#adminRows').querySelectorAll('[data-admin-open]').forEach(b=>b.addEventListener('click',()=>{oK=b.dataset.adminOpen;adminMode=true;location.hash='#agenda-'+oK}));
   drawAsks();
   if(LIVE){
     $('#adminRows').querySelectorAll('[data-invite]').forEach(el=>el.addEventListener('click',async()=>{const k=el.dataset.invite;const {data,error}=await sb.rpc('crea_invito',{p_salone:k});if(error){toast(error.message);return}const link=PUB.endsWith('#')?`${PUB}attiva-${data}`:`${PUB}attiva/${data}`;delete $('#sheet').dataset.brand;B={step:9};$('#pTitle').textContent='Invito per '+SALONS[k].name;$$('#pSteps i').forEach(i=>i.classList.remove('on'));$('#pBody').innerHTML=`<p class="note">Fai inquadrare questo codice al titolare, oppure mandagli il link. Vale 7 giorni, una sola volta: gli chiede email e password e lo collega al suo salone.</p><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:12px"><div id="invQr"></div><div><div style="font-size:28px;letter-spacing:.12em;font-weight:600">${data}</div><code style="font-size:13px;word-break:break-all">${link}</code><br><button class="btn ghost sm" id="invCopy" style="margin-top:8px">Copia link</button></div></div>`;$('#pFoot').innerHTML='<button class="btn" id="pDone">Chiudi</button>';$('#pDone').addEventListener('click',closeBook);$('#invCopy').addEventListener('click',()=>navigator.clipboard.writeText(link).then(()=>toast('Link copiato')));makeQr($('#invQr'),link,160);$('#sheet').hidden=false}));
+    $('#adminRows').querySelectorAll('[data-cred]').forEach(el=>el.addEventListener('click',async()=>{const k=el.dataset.cred;const em=$('#adminRows').querySelector(`[data-own="${k}"]`).value.trim();if(!em){toast('Scrivi l\'email del titolare');return}const pw=prompt('Password iniziale per '+em+' (almeno 8 caratteri):',(()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let p='';for(let i=0;i<8;i++)p+=a[Math.floor(Math.random()*a.length)];return p[0].toUpperCase()+p.slice(1)+'!'})());if(!pw)return;if(await creaAccesso(em,pw,k,'titolare'))showAccesso(k,em,pw)}));
     $('#adminRows').querySelectorAll('[data-dom]').forEach(el=>el.addEventListener('change',async()=>{const k=el.dataset.dom;const v=el.value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/$/,'')||null;const {error}=await sb.from('saloni').update({dominio:v}).eq('id',k);if(error){toast(error.message);return}SALONS[k].dominio=v;toast(v?`${SALONS[k].name}: dominio ${v}`:'Dominio rimosso')}));
     const setPlan=async(k,piano,custom)=>{const {data,error}=await sb.rpc('piano',{p_salone:k,p_piano:piano,p_custom:custom});if(error){toast(error.message);return}Object.assign(SALONS[k],{piano:data.piano,addon_look:!!data.addon_look,addon_custom:!!data.addon_custom});toast(`${SALONS[k].name}: ${PLAN_NAME[data.piano]}${data.addon_custom?' + Sito personalizzato':''}`)};
     $('#adminRows').querySelectorAll('[data-piano]').forEach(el=>el.addEventListener('change',()=>setPlan(el.dataset.piano,el.value,null)));
@@ -1510,7 +1517,7 @@ function drawSettings(){
   $('#iHours').querySelectorAll('[data-split]').forEach(el=>el.addEventListener('change',()=>{const d=el.dataset.split;const rs=ranges(c.hours[d]);if(el.checked){const a=rs[0];c.hours[d]=[[a[0],Math.min(a[1]-60,780)],[Math.max(a[0]+60,930),a[1]]]}else c.hours[d]=[[rs[0][0],rs[rs.length-1][1]]];save();drawSettings()}));
   $('#iHours').querySelectorAll('[data-t]').forEach(el=>el.addEventListener('change',()=>{const d=el.dataset.t,i=+el.dataset.i,j=+el.dataset.j;const [h,m]=el.value.split(':').map(Number);const rs=ranges(c.hours[d]);rs[i][j]=h*60+m;if(rs[i][0]>=rs[i][1]){toast('L\'orario di chiusura deve venire dopo l\'apertura');drawSettings();return}if(rs[1]&&rs[0][1]>rs[1][0]){toast('Le due fasce si sovrappongono');drawSettings();return}c.hours[d]=rs;save()}));
   $('#iDelSalon').hidden=!S.custom[k];
-  const sl=SALONS[k]; $('#tName').value=sl.name;$('#tCta').value=sl.cta||'';$('#tClaim').value=sl.claim||'';$('#tIntro').value=sl.intro||'';$('#tTeam').value=sl.teamLead||'';$('#tAddr').value=sl.addr||'';$('#tPhone').value=sl.phone||'';$('#tFoot').value=sl.foot||'';$('#iCustomBox').hidden=LIVE?!AUTH.admin:!adminMode;$('#tManual').checked=!!cfg(k).manual;$('#tCitta').value=sl.citta||'';$('#tElenco').checked=sl.in_elenco!==false;$('#tLookOff').checked=!!cfg(k).lookOff;$('#tLookPlan').textContent=LIVE?(SALONS[k].addon_look?'· servizio attivo nel tuo piano':'· servizio non incluso nel tuo piano: chiedi a Oramia'):'';$('#tLookOff').disabled=LIVE&&!SALONS[k].addon_look;$('#tCss').value=sl.customCss||'';$('#tHero').value=sl.heroHtml||'';const L=sl.links||{};$('#tInsta').value=L.insta||'';$('#tFb').value=L.fb||'';$('#tTiktok').value=L.tiktok||'';$('#tGoogle').value=L.google||'';$('#tWeb').value=L.web||'';
+  const sl=SALONS[k]; $('#tName').value=sl.name;$('#tCta').value=sl.cta||'';$('#tClaim').value=sl.claim||'';$('#tIntro').value=sl.intro||'';$('#tTeam').value=sl.teamLead||'';$('#tAddr').value=sl.addr||'';$('#tPhone').value=sl.phone||'';$('#tFoot').value=sl.foot||'';$('#iCustomBox').hidden=LIVE?!AUTH.admin:!adminMode;$('#tManual').checked=!!cfg(k).manual;$('#tCitta').value=sl.citta||'';$('#tElenco').checked=sl.in_elenco!==false;if(LIVE&&AUTH.user)$('#iMyEmail').textContent=AUTH.user.email;$('#tLookOff').checked=!!cfg(k).lookOff;$('#tLookPlan').textContent=LIVE?(SALONS[k].addon_look?'· servizio attivo nel tuo piano':'· servizio non incluso nel tuo piano: chiedi a Oramia'):'';$('#tLookOff').disabled=LIVE&&!SALONS[k].addon_look;$('#tCss').value=sl.customCss||'';$('#tHero').value=sl.heroHtml||'';const L=sl.links||{};$('#tInsta').value=L.insta||'';$('#tFb').value=L.fb||'';$('#tTiktok').value=L.tiktok||'';$('#tGoogle').value=L.google||'';$('#tWeb').value=L.web||'';
   $('#tOpen').href=salonHash(k);
   {const pl=PLAN(SALONS[k]),cu=CUSTOM(SALONS[k]);const lockStyle=!cu,lockCust=!cu;
    $('#iBrand').disabled=lockStyle;$('#iLogo').disabled=lockCust;$('#iPhotos').disabled=lockCust;for(const id of ['#tInsta','#tFb','#tTiktok','#tGoogle','#tWeb'])$(id).disabled=lockCust;
@@ -1547,6 +1554,7 @@ function drawSettings(){
 $('#iSave').addEventListener('click',()=>{const c=cfg(oK);c.lead=+$('#iLead').value;c.remind=+$('#iRemind').value;c.recall=+$('#iRecall').value;c.depNew=$('#iDepNew').checked;save();toast('Impostazioni salvate')});
 function persistSalon(k){if(S.custom[k]){S.custom[k]=SALONS[k]}else{S.staffOverride=S.staffOverride||{};S.staffOverride[k]=SALONS[k].staff}save()}
 (function restoreStaff(){const o=S.staffOverride||{};for(const k in o){if(SALONS[k]&&!S.custom[k])SALONS[k].staff=o[k]}})();
+$('#iChangePass').addEventListener('click',async()=>{const p=$('#iNewPass').value;if(p.length<8){toast('Almeno 8 caratteri');return}const {error}=await sb.auth.updateUser({password:p});toast(error?error.message:'Password aggiornata');if(!error)$('#iNewPass').value=''});
 $('#iInviteOp').addEventListener('click',async()=>{if(!LIVE)return;const k=oK;const {data,error}=await sb.rpc('crea_invito',{p_salone:k,p_ruolo:'operatore'});if(error){toast(error.message);return}const link=PUB.endsWith('#')?`${PUB}attiva-${data}`:`${PUB}attiva/${data}`;delete $('#sheet').dataset.brand;B={step:9};$('#pTitle').textContent='Invito collaboratore · '+SALONS[k].name;$$('#pSteps i').forEach(i=>i.classList.remove('on'));$('#pBody').innerHTML=`<p class="note">Fai inquadrare il codice al collaboratore: crea il suo accesso con email e password ed entra subito nell'agenda. Vale 7 giorni, una volta sola.</p><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:12px"><div id="invQr"></div><div><div style="font-size:28px;letter-spacing:.12em;font-weight:600">${data}</div><code style="font-size:13px;word-break:break-all">${link}</code></div></div>`;$('#pFoot').innerHTML='<button class="btn" id="pDone">Chiudi</button>';$('#pDone').addEventListener('click',closeBook);makeQr($('#invQr'),link,160);$('#sheet').hidden=false});
 $('#tCustomSave').addEventListener('click',()=>{const k=oK,sl=SALONS[k];sl.customCss=$('#tCss').value.trim()||null;sl.heroHtml=$('#tHero').value.trim()||null;if(S.custom[k])S.custom[k]=sl;else{S.textOverride=S.textOverride||{};S.textOverride[k]=Object.assign(S.textOverride[k]||{},{customCss:sl.customCss,heroHtml:sl.heroHtml})}save();toast('Tema su misura salvato')});
 $('#tSave').addEventListener('click',()=>{const k=oK,sl=SALONS[k];sl.name=$('#tName').value.trim()||sl.name;sl.cta=$('#tCta').value.trim()||null;sl.claim=$('#tClaim').value.trim();sl.intro=$('#tIntro').value.trim();sl.teamLead=$('#tTeam').value.trim();sl.addr=$('#tAddr').value.trim();sl.phone=$('#tPhone').value.trim();sl.foot=$('#tFoot').value.trim();cfg(k).manual=$('#tManual').checked;sl.citta=$('#tCitta').value.trim();sl.in_elenco=$('#tElenco').checked;if(LIVE&&sl.addr&&(sl._geo!==sl.addr+sl.citta)){fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(sl.addr+', '+sl.citta)}`,{headers:{'accept-language':'it'}}).then(r=>r.json()).then(j=>{if(j&&j[0]){sl.lat=+j[0].lat;sl.lng=+j[0].lon;sl._geo=sl.addr+sl.citta;save()}}).catch(()=>{})}cfg(k).lookOff=$('#tLookOff').checked;sl.links={insta:$('#tInsta').value.trim(),fb:$('#tFb').value.trim(),tiktok:$('#tTiktok').value.trim(),google:$('#tGoogle').value.trim(),web:$('#tWeb').value.trim()};
@@ -1597,7 +1605,7 @@ document.querySelectorAll('input[name=nbrand]').forEach(r=>r.addEventListener('c
 $('#nCreate').addEventListener('click',async()=>{
   const name=$('#nName').value.trim(); if(!name){toast('Scrivi il nome del salone');return}
   const cats=[...document.querySelectorAll('input[name=ncat]:checked')].map(i=>i.value);
-  const brand=document.querySelector('input[name=nbrand]:checked').value;
+  let brand=document.querySelector('input[name=nbrand]:checked').value; if(brand==='family'&&cats.length<2)brand=cats[0]==='estetica'?'beauty':cats[0]==='barba'?'barber':'classic';
   let id='s'+Date.now().toString(36);
   const staff=nStaff.filter(p=>p.name.trim()).map((p,i)=>({id:'p'+i,name:p.name.trim(),role:p.role.trim()||TPL[p.cat].name,ini:p.name.trim()[0].toUpperCase(),cat:cats.length>1?p.cat:undefined}));
   if(!staff.length) staff.push({id:'p0',name:'Titolare',role:TPL[cats[0]].name,ini:'T',cat:cats.length>1?cats[0]:undefined});
@@ -1612,9 +1620,29 @@ $('#nCreate').addEventListener('click',async()=>{
   if(LIVE){const slug=name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||id;const {brand:_b,name:_n,custom:_c,...dati}=salon;const {error}=await sb.from('saloni').insert({id:slug,nome:name,brand,dati,config:cfgNew});if(error){toast(error.code==='23505'?'Esiste già un salone con questo nome: cambialo leggermente':'Creazione non riuscita: '+error.message);return}id=slug;salon.stato='prova';salon.prova_fino=ymd(addDays(today(),30))}
   S.custom[id]=salon; SALONS[id]=salon;
   S.cfg[id]=cfgNew;
-  oK=id; save(); adminMode=true; fillSalonSelect(); toast('Sito creato: '+name);
-  location.hash='#s-'+id;
+  oK=id; save(); adminMode=true; fillSalonSelect(); toast('Locale creato: '+name);
+  const em=$('#nEmail').value.trim(), pw=$('#nPass').value;
+  if(LIVE&&em){const r=await creaAccesso(em,pw,id,'titolare');if(r){location.hash='#oramia';setTimeout(()=>showAccesso(id,em,pw),300);return}}
+  location.hash=LIVE?'#oramia':'#s-'+id;
 });
+$('#nGenPass').addEventListener('click',()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let p='';for(let i=0;i<8;i++)p+=a[Math.floor(Math.random()*a.length)];$('#nPass').value=p[0].toUpperCase()+p.slice(1)+'!'});
+async function creaAccesso(email,password,salone,ruolo){
+  if(password.length<8){toast('Password di almeno 8 caratteri');return false}
+  const {data:{session}}=await sb.auth.getSession();
+  const r=await fetch(SB_URL+'/functions/v1/crea-accesso',{method:'POST',headers:{'content-type':'application/json',apikey:SB_KEY,authorization:'Bearer '+(session?session.access_token:SB_KEY)},body:JSON.stringify({email,password,salone,ruolo})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){toast('Accesso non creato: '+(j.error||r.status));return false}
+  return true;
+}
+function showAccesso(k,email,password){
+  delete $('#sheet').dataset.brand;B={step:9};$('#pTitle').textContent='Accesso creato · '+SALONS[k].name;$$('#pSteps i').forEach(i=>i.classList.remove('on'));
+  const txt=`Oramia Pro · ${SALONS[k].name}\nScarica l'app: ${APP_PRO_URL}\nEmail: ${email}\nPassword: ${password}\n(puoi cambiarla dalle impostazioni)`;
+  $('#pBody').innerHTML=`<p class="note">Fai inquadrare il QR al titolare: scarica Oramia Pro. Poi entra con queste credenziali (digliele a voce o mandagliele con "Condividi").</p><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:12px"><div id="accQr"></div><div style="font-size:15px;line-height:1.7"><b>Email</b> ${email}<br><b>Password</b> <code style="font-size:16px">${password}</code></div></div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn ghost sm" id="accCopy">Copia credenziali</button><button class="btn ghost sm" id="accShare">Condividi</button></div>`;
+  $('#pFoot').innerHTML='<button class="btn" id="pDone">Chiudi</button>';$('#pDone').addEventListener('click',closeBook);
+  $('#accCopy').addEventListener('click',()=>navigator.clipboard.writeText(txt).then(()=>toast('Copiato')));
+  $('#accShare').addEventListener('click',()=>{if(navigator.share)navigator.share({text:txt}).catch(()=>{});else navigator.clipboard.writeText(txt).then(()=>toast('Copiato'))});
+  makeQr($('#accQr'),APP_PRO_URL,160);$('#sheet').hidden=false;
+}
 
 /* ---------- la tua prenotazione ---------- */
 function renderManage(id,tried){
