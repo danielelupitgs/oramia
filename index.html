@@ -1639,6 +1639,7 @@ $('#nCreate').addEventListener('click',async()=>{
 $('#nGenPass').addEventListener('click',()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let p='';for(let i=0;i<8;i++)p+=a[Math.floor(Math.random()*a.length)];$('#nPass').value=p[0].toUpperCase()+p.slice(1)+'!';$('#nPass').type='text'});
 async function creaAccesso(email,password,salone,ruolo){
   if(password.length<8){toast('Password di almeno 8 caratteri');return false}
+  if(AUTH.user&&email.toLowerCase()===AUTH.user.email.toLowerCase()){toast('Questa è la tua email di amministratore: per il titolare usa un\'altra email');return false}
   const {data:{session}}=await sb.auth.getSession();
   const r=await fetch(SB_URL+'/functions/v1/crea-accesso',{method:'POST',headers:{'content-type':'application/json',apikey:SB_KEY,authorization:'Bearer '+(session?session.access_token:SB_KEY)},body:JSON.stringify({email,password,salone,ruolo})});
   const j=await r.json().catch(()=>({}));
