@@ -1009,10 +1009,10 @@ const NATIVE=!!window.Capacitor||location.protocol==='capacitor:';
 const APPKIND=window.ORAMIA_APP||(NATIVE?'pro':'web'); // 'pro' = app titolari, 'clienti' = app clienti, 'web' = sito
 const LANCIO=true; // fascia "anteprima" sulla vetrina: da spegnere al lancio
 const isDemoSalon=s=>!!(s&&s.demo);
-const LIVE=!!window.supabase&&!QS.has('demo')&&(QS.has('live')||NATIVE||!/claude|localhost|^$/.test(location.hostname));
+const LIVE=!!window.supabase&&!QS.has('demo')&&(QS.has('live')||!!window.ORAMIA_FORCE_LIVE||NATIVE||!/claude|localhost|^$/.test(location.hostname));
 const sb=LIVE?window.supabase.createClient(SB_URL,SB_KEY):null;
 const BASE=(()=>{const m=location.pathname.match(/^(\/functions\/v1\/[^\/]+|\/oramia)(?=\/|$)/i);return m?m[1]:''})();
-const PUB=LIVE&&location.hostname!=='www.oramia.it'&&location.hostname!=='oramia.it'?location.origin+BASE+'/#':'https://www.oramia.it/';
+const PUB=LIVE&&location.protocol!=='file:'&&!NATIVE&&location.hostname!=='www.oramia.it'&&location.hostname!=='oramia.it'?location.origin+BASE+'/#':'https://www.oramia.it/';
 const AUTH={user:null,admin:false,mine:[],ruoli:{}};
 const ROLE=k=>!LIVE?'titolare':AUTH.admin?'admin':(AUTH.ruoli[k]||null);
 document.body.classList.toggle('live',LIVE);
@@ -1123,8 +1123,8 @@ function seed(){
 }
 function load(){try{const s=localStorage.getItem(KEY);if(s){S=JSON.parse(s);return}}catch(_){}S=seed();}
 function save(){if(LIVE){liveSync();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
-if(LIVE){S={bookings:[],notes:{},cfg:{},msgs:[],custom:{}};try{await liveLoadSalons()}catch(e){console.error(e);toast('Database non raggiungibile')}if(NATIVE&&!location.hash)location.hash=APPKIND==='clienti'?'#trova':'#agenda';
-const HOSTK=Object.keys(SALONS).find(x=>SALONS[x].dominio&&location.hostname.replace(/^www\./,'')===SALONS[x].dominio.replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/$/,''));if(HOSTK&&!location.hash)location.hash='#'+HOSTK;oK=Object.keys(SALONS)[0]||'';const pth=location.pathname.slice(BASE.length).replace(/^\/+|\/+$/g,'');if(pth&&pth!=='index.html'){const h=pth.startsWith('p/')?'p-'+pth.slice(2):pth.startsWith('r/')?'r-'+pth.slice(2):pth.startsWith('prenota/')?'prenota-'+pth.slice(8):pth.startsWith('attiva/')?'attiva-'+pth.slice(7):pth==='pannello'?'agenda':decodeURIComponent(pth);history.replaceState(null,'',BASE+'/#'+h)}}else load();
+if(LIVE){S={bookings:[],notes:{},cfg:{},msgs:[],custom:{}};try{await liveLoadSalons()}catch(e){console.error(e);toast('Database non raggiungibile')}if((NATIVE||window.ORAMIA_FORCE_LIVE)&&!location.hash)location.hash=APPKIND==='clienti'?'#trova':'#agenda';
+const HOSTK=Object.keys(SALONS).find(x=>SALONS[x].dominio&&location.hostname.replace(/^www\./,'')===SALONS[x].dominio.replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/$/,''));if(HOSTK&&!location.hash)location.hash='#'+HOSTK;oK=Object.keys(SALONS)[0]||'';const pth=location.protocol==='file:'?'':location.pathname.slice(BASE.length).replace(/^\/+|\/+$/g,'');if(pth&&pth!=='index.html'){const h=pth.startsWith('p/')?'p-'+pth.slice(2):pth.startsWith('r/')?'r-'+pth.slice(2):pth.startsWith('prenota/')?'prenota-'+pth.slice(8):pth.startsWith('attiva/')?'attiva-'+pth.slice(7):pth==='pannello'?'agenda':decodeURIComponent(pth);try{history.replaceState(null,'',BASE+'/#'+h)}catch(_){location.hash='#'+h}}}else load();
 S.custom=S.custom||{};
 for(const k in S.custom){SALONS[k]=S.custom[k]}
 (function migrate(){const fresh=seed();for(const k in SALONS){if(!S.cfg[k]){S.cfg[k]=fresh.cfg[k]||{lead:2,remind:24,recall:5,depNew:true,depAmt:10,services:[],hours:{}};S.bookings.push(...fresh.bookings.filter(b=>b.salon===k))}}save()})();
