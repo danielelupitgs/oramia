@@ -1098,7 +1098,7 @@ function showScheda(k){
 let TROVA={pos:null,q:''};
 async function showTrova(){
   pageOnly('#vTrova');
-  let list=Object.entries(SALONS).map(([k,s])=>({k,...s})).filter(s=>s.in_elenco!==false&&licenza(s).ok);
+  let list=Object.entries(SALONS).map(([k,s])=>({k,...s})).filter(s=>s.in_elenco!==false&&licenza(s).ok&&!(LIVE&&isDemoSalon(s)));
   let rating={}; if(LIVE){const {data}=await sb.from('saloni_valutazione').select('*');(data||[]).forEach(r=>rating[r.salone_id]=r)}
   const dist=(a,b,c,d)=>{if([a,b,c,d].some(x=>x==null))return null;const R=6371,dl=(c-a)*Math.PI/180,dn=(d-b)*Math.PI/180,x=Math.sin(dl/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
   const q=TROVA.q.toLowerCase(); if(q)list=list.filter(s=>(s.citta||'').toLowerCase().includes(q)||(s.addr||'').toLowerCase().includes(q)||s.name.toLowerCase().includes(q)||(s.cats||[]).some(c=>c.name.toLowerCase().includes(q)));
@@ -1127,11 +1127,11 @@ function seed(){
 function load(){try{const s=localStorage.getItem(KEY);if(s){S=JSON.parse(s);return}}catch(_){}S=seed();}
 function save(){if(LIVE){liveSync();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}}
 if(LIVE){S={bookings:[],notes:{},cfg:{},msgs:[],custom:{}};try{await liveLoadSalons()}catch(e){console.error(e);toast('Database non raggiungibile')}if((NATIVE||window.ORAMIA_FORCE_LIVE)&&!location.hash)location.hash=APPKIND==='clienti'?'#trova':'#agenda';
-const HOSTK=Object.keys(SALONS).find(x=>SALONS[x].dominio&&location.hostname.replace(/^www\./,'')===SALONS[x].dominio.replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/$/,''));if(HOSTK&&!location.hash)location.hash='#'+HOSTK;oK=Object.keys(SALONS)[0]||'';const pth=location.protocol==='file:'?'':location.pathname.slice(BASE.length).replace(/^\/+|\/+$/g,'');if(pth&&pth!=='index.html'){const h=pth.startsWith('p/')?'p-'+pth.slice(2):pth.startsWith('r/')?'r-'+pth.slice(2):pth.startsWith('prenota/')?'prenota-'+pth.slice(8):pth.startsWith('attiva/')?'attiva-'+pth.slice(7):pth==='pannello'?'agenda':decodeURIComponent(pth);try{history.replaceState(null,'',BASE+'/#'+h)}catch(_){location.hash='#'+h}}}else load();
+const HOSTK=Object.keys(SALONS).find(x=>SALONS[x].dominio&&location.hostname.replace(/^www\./,'')===SALONS[x].dominio.replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/$/,''));if(HOSTK&&!location.hash)location.hash='#'+HOSTK;oK=Object.keys(SALONS).find(k=>!isDemoSalon(SALONS[k]))||Object.keys(SALONS)[0]||'';const pth=location.protocol==='file:'?'':location.pathname.slice(BASE.length).replace(/^\/+|\/+$/g,'');if(pth&&pth!=='index.html'){const h=pth.startsWith('p/')?'p-'+pth.slice(2):pth.startsWith('r/')?'r-'+pth.slice(2):pth.startsWith('prenota/')?'prenota-'+pth.slice(8):pth.startsWith('attiva/')?'attiva-'+pth.slice(7):pth==='pannello'?'agenda':decodeURIComponent(pth);try{history.replaceState(null,'',BASE+'/#'+h)}catch(_){location.hash='#'+h}}}else load();
 S.custom=S.custom||{};
 for(const k in S.custom){SALONS[k]=S.custom[k]}
 (function migrate(){const fresh=seed();for(const k in SALONS){if(!S.cfg[k]){S.cfg[k]=fresh.cfg[k]||{lead:2,remind:24,recall:5,depNew:true,depAmt:10,services:[],hours:{}};S.bookings.push(...fresh.bookings.filter(b=>b.salon===k))}}save()})();
-function fillSalonSelect(){const sel=$('#oSalon');sel.innerHTML=(LIVE&&!AUTH.admin?AUTH.mine.filter(k=>SALONS[k]):Object.keys(SALONS)).map(k=>`<option value="${k}">${SALONS[k].name}${SALONS[k].cats?` (${SALONS[k].cats.map(c=>c.name).join(', ')})`:''}</option>`).join('');sel.value=oK}
+function fillSalonSelect(){const sel=$('#oSalon');sel.innerHTML=(LIVE&&!AUTH.admin?AUTH.mine.filter(k=>SALONS[k]):Object.keys(SALONS).filter(k=>!(LIVE&&isDemoSalon(SALONS[k])))).map(k=>`<option value="${k}">${SALONS[k].name}${SALONS[k].cats?` (${SALONS[k].cats.map(c=>c.name).join(', ')})`:''}</option>`).join('');sel.value=oK}
 const cfg=k=>S.cfg[k];
 const ranges=h=>!h?[]:(typeof h[0]==='number'?[h]:h);     // retro-compatibile con [apertura,chiusura]
 const dayOpen=(k,date)=>ranges(cfg(k).hours[new Date(date+'T00:00').getDay()]);
@@ -1343,12 +1343,13 @@ const CASSA_ON=false; // pagamenti e cassa: da riattivare più avanti
 $('#vDay').addEventListener('click',()=>{agView='day';drawAgenda()});$('#vWeek').addEventListener('click',()=>{agView='week';drawAgenda()});
 function drawAdmin(){
   const wk=[...Array(7)].map((_,i)=>ymd(addDays(today(),i)));
-  $('#adminRows').innerHTML=Object.keys(SALONS).map(k=>{const s=SALONS[k],bs=S.bookings.filter(b=>b.salon===k&&(b.status==='ok'||b.status==='pending')&&wk.includes(b.date)),on=bs.filter(b=>b.online).length;const dep=s.cats?s.cats.map(c=>c.name).join(', '):s.brand==='barber'?'Barbiere':s.brand==='beauty'?'Estetica':'Parrucchiere';const lic=licenza(s);
+  const adminKeys=Object.keys(SALONS).filter(k=>!(LIVE&&isDemoSalon(SALONS[k])));
+  $('#adminRows').innerHTML=(adminKeys.length?adminKeys:[]).map(k=>{const s=SALONS[k],bs=S.bookings.filter(b=>b.salon===k&&(b.status==='ok'||b.status==='pending')&&wk.includes(b.date)),on=bs.filter(b=>b.online).length;const dep=s.cats?s.cats.map(c=>c.name).join(', '):s.brand==='barber'?'Barbiere':s.brand==='beauty'?'Estetica':'Parrucchiere';const lic=licenza(s);
     return `<div class="adm"><div class="top"><div><h3>${s.name}</h3><div class="sub">${dep} · ${s.addr||''}${s.citta?' · '+s.citta:''}</div></div><div class="grp"><span class="pill">${bs.length} appuntamenti 7 gg</span><span class="pill">${on} dal sito</span></div></div>
     ${LIVE?`<div class="grp"><span class="pill ${lic.cls||''}">${lic.txt}</span><button class="btn ghost sm" data-lic="${k}" data-m="1">+1 mese</button><button class="btn ghost sm" data-lic="${k}" data-m="12">+12</button>${s.stato==='sospeso'?`<button class="btn ghost sm" data-lic="${k}" data-st="attivo">Riattiva</button>`:`<button class="btn ghost sm" data-lic="${k}" data-st="sospeso">Sospendi</button>`}</div>
     <div class="grp"><label>Piano<select data-piano="${k}">${Object.keys(PLAN_NAME).map(x=>`<option value="${x}" ${s.piano===x?'selected':''}>${PLAN_NAME[x]}</option>`).join('')}</select></label><label style="display:inline-flex;gap:6px;align-items:center;align-self:end;padding-bottom:8px"><input type="checkbox" data-custom="${k}" ${s.addon_custom?'checked':''} style="width:16px;height:16px;accent-color:var(--accent)"> Sito personalizzato 119,99</label></div>
     <div class="grp"><label>Email del titolare<span style="display:flex;gap:6px"><input data-own="${k}" placeholder="email" style="width:190px"><button class="btn ghost sm" data-link="${k}">Collega</button></span></label><label>Dominio proprio<input data-dom="${k}" value="${s.dominio||''}" placeholder="es. barber-shop.it" style="width:190px"></label></div>`:''}
-    <div class="acts">${LIVE?`<button class="btn sm" data-invite="${k}">Invita titolare</button>`:''}<button class="btn ghost sm" data-admin-open="${k}">Apri pannello</button><a class="btn ghost sm" href="${salonHash(k)}">Vedi sito</a></div></div>`}).join('');
+    <div class="acts">${LIVE?`<button class="btn sm" data-invite="${k}">Invita titolare</button>`:''}<button class="btn ghost sm" data-admin-open="${k}">Apri pannello</button><a class="btn ghost sm" href="${salonHash(k)}">Vedi sito</a></div></div>`}).join('')||'<p class="note">Nessun locale ancora. Crea il primo con "Nuovo salone".</p>';
   $('#adminRows').querySelectorAll('[data-admin-open]').forEach(b=>b.addEventListener('click',()=>{oK=b.dataset.adminOpen;adminMode=true;location.hash='#agenda-'+oK}));
   drawAsks();
   if(LIVE){
@@ -1660,7 +1661,7 @@ function route(){
   if(NATIVE&&APPKIND==='clienti'&&/^(agenda|cassa|clienti|messaggi|statistiche|impostazioni|nuovo|oramia)(-|$)/.test(h)){location.hash='#trova';return} if(LIVE&&h.startsWith('attiva-')){showInvite(h.slice(7));return} if(h.startsWith('r-')){showReview(h.slice(2));return} if(h==='trova'){showTrova();return} if(h.startsWith('prenota-')){const c=h.slice(8);const k=Object.keys(SALONS).find(x=>SALONS[x].codice===c||x===c);if(k){showScheda(k);return}} if(LIVE&&SALONS[h]&&!CUSTOM(SALONS[h])){showScheda(h);return} if(h.startsWith('h-')){const el=document.getElementById(h);if(!$('#vHome').hidden&&el){el.scrollIntoView({behavior:'smooth'});return}h='home'}
   const mt=h.match(/^(agenda|cassa|clienti|messaggi|statistiche|impostazioni)-(.+)$/);
   if(mt&&SALONS[mt[2]]){oK=mt[2];h=mt[1];if(h==='cassa'&&!CASSA_ON){location.replace('#agenda-'+oK);return}}
-  else if(['agenda','cassa','clienti','messaggi','statistiche','impostazioni'].includes(h)){location.replace('#'+h+'-'+oK);return}
+  else if(['agenda','cassa','clienti','messaggi','statistiche','impostazioni'].includes(h)){if(LIVE&&(!oK||!SALONS[oK]||(AUTH.user&&AUTH.admin&&isDemoSalon(SALONS[oK])))){if(!AUTH.user||AUTH.admin){h='oramia'}else{oK=AUTH.mine[0]||'';if(!oK){showLogin('Il tuo account ('+AUTH.user.email+') non è ancora collegato a nessun salone.');return}location.replace('#'+h+'-'+oK);return}}else{location.replace('#'+h+'-'+oK);return}}
   const own=['agenda','cassa','clienti','messaggi','statistiche','impostazioni','nuovo','oramia'].includes(h);
   const man=h.startsWith('p-'), home=h==='home';
   $('#vLogin').hidden=true; $('#vReview').hidden=true; $('#vTrova').hidden=true; $('#vScheda').hidden=true; $('#vHome').hidden=!home; $('#vSalon').hidden=own||man||home; $('#vOwner').hidden=!own; $('#vManage').hidden=!man; if(own)ownerLoaded={};
