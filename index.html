@@ -1045,7 +1045,7 @@ const licenza=s=>{if(!LIVE||!s.stato)return{ok:true,txt:'',days:null};const t=ym
 const rowToBooking=r=>({id:r.id,salon:r.salone_id,date:r.data,start:r.inizio,dur:r.durata,svcs:r.servizi||[],svc:(r.servizi||[])[0],staff:r.operatore,name:r.nome,phone:r.telefono,note:r.note,status:r.stato,online:r.online,created:Date.parse(r.creata_il),token:r.token});
 const itErr=m=>({'Invalid login credentials':'email o password sbagliate','Email not confirmed':'devi prima confermare l\'email (controlla la posta)','User already registered':'esiste già un account con questa email','Password should be at least 6 characters':'password troppo corta'})[m]||m;
 let ownerLoaded={};
-let LOCKED=false, hiddenAt=0, NAVD=0, NAVBACK=false;
+let LOCKED=NATIVE&&(APPKIND==='pro'||APPKIND==='admin'), hiddenAt=0, NAVD=0, NAVBACK=false; // password solo all'apertura dell'app; mai blocchi mentre la usi
 document.addEventListener('click',e=>{const b=e.target.closest('.nav-back');if(b){NAVBACK=true;history.back()}}); // blocco automatico disattivato: si esce solo con "Esci"
 function showLock(){pageOnly('#vLogin');$('#lgMsg').textContent='Bentornato. Inserisci la password per continuare.';$('#lgForm').hidden=false;$('#lgUp').hidden=true;$('#lgNote').hidden=true;$('#lgOut2').hidden=false;$('#lgOut2').textContent='Cambia account';$('#lgEmail').value=AUTH.user.email;$('#lgEmail').readOnly=true;$('#lgPass').value='';setTimeout(()=>$('#lgPass').focus(),50)}
 async function liveLoadSalons(){const {data,error}=await sb.from('saloni').select('*');if(error)throw error;for(const k of Object.keys(SALONS))delete SALONS[k];for(const r of data){SALONS[r.id]=rowToSalon(r);S.cfg[r.id]=r.config||{};S.custom[r.id]=SALONS[r.id]}}
