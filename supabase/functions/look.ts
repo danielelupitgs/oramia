@@ -70,7 +70,7 @@ Request (Italian, from the client): "${(style + " " + note).replace(/"/g, "'")}"
   const prompt = `Photo editing task for a ${kd.dove}. Keep this exact photo: ${keep}. Change ONLY the ${kd.cosa} according to this request written in Italian by the client: "${style}"${note ? " (" + note + ")" : ""}. Do NOT change clothes, body, face features, skin or anything else. Make it look like a real photo taken after a visit to a professional ${kd.dove}: natural, realistic, flattering, no text, no watermark. Output the edited photo.`;
   const errors: string[] = [];
   for (const m of MODELS) {
-    try { const out = await gen(m, prompt, mime, image); return json(out); } catch (e: any) { errors.push(e.message); }
+    try { const out = await gen(m, prompt, mime, image); return json({ ...out, ambito: Object.keys(kinds).find((x) => kinds[x] === kd) || "" }); } catch (e: any) { errors.push(e.message); }
   }
   return json({ error: "Generazione non riuscita", detail: errors }, 502);
 });

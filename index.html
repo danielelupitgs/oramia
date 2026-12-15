@@ -1266,6 +1266,15 @@ function drawBook(){
   $$('#pSteps i').forEach((i,n)=>i.classList.toggle('on',n<=Math.min(B.step,3)));
   const titles=['Cosa vuoi prenotare?','Con chi e quando?','I tuoi dati','Riepilogo','Prenotato!'];
   $('#pTitle').textContent=titles[B.step];
+  if(B.step===0&&B.lookConfirm){
+    $('#pTitle').textContent='Dal look che hai provato';
+    const tdur=B.svcs.reduce((a,id)=>a+svcOf(k,id).dur,0), tpr=B.svcs.reduce((a,id)=>a+svcOf(k,id).price,0);
+    body.innerHTML=`<p class="note">Hai chiesto: <i>“${(B.lookText||'').replace(/</g,'&lt;')}”</i>. Per realizzarlo da ${s.name} servono:</p><div class="list">${B.svcs.map(id=>{const x=svcOf(k,id);return `<div class="opt" style="cursor:default"><span><span class="t">${x.name}</span><span class="s">${x.dur} min${x.dep&&c.depNew?' · caparra per nuovi clienti':''}</span></span><span class="pr">${eur(x.price)}</span></div>`}).join('')}</div><div class="tot"><span>${B.svcs.length} ${B.svcs.length>1?'servizi':'servizio'}, ${tdur} min</span><span>${eur(tpr)}</span></div><p class="note" style="margin-top:12px">Sei sicuro di voler prenotare questa scelta a <b>${eur(tpr)}</b>, o vuoi aggiungere altri servizi?</p>`;
+    foot.innerHTML=`<button class="btn ghost" id="pMore">Aggiungi altri servizi</button><button class="btn" id="pNext">Prenota così · ${eur(tpr)}</button>`;
+    $('#pMore').addEventListener('click',()=>{B.lookConfirm=false;drawBook()});
+    $('#pNext').addEventListener('click',()=>{B.lookConfirm=false;B.step=1;drawBook()});
+    return;
+  }
   if(B.step===0){
     const list=(arr)=>arr.map(x=>`<button class="opt" data-svc="${x.id}" aria-pressed="${B.svcs.includes(x.id)}"><span style="display:flex;align-items:center"><span class="chk">✓</span><span><span class="t">${x.name}</span><span class="s">${x.dur} min${x.dep&&c.depNew?', caparra per nuovi clienti':''}</span></span></span><span class="pr">${eur(x.price)}</span></button>`).join('');
     if(s.cats){const cats=B.cat?s.cats.filter(ct=>ct.id===B.cat):s.cats;body.innerHTML=cats.map(ct=>`<h4 style="margin-top:12px">${ct.name}</h4><div class="list">${list(c.services.filter(x=>x.cat===ct.id))}</div>`).join('')+(B.cat?`<p class="note" style="margin-top:12px"><button class="btn ghost sm" id="pAllCats">Vedi tutti i reparti</button></p>`:'');}
@@ -1353,9 +1362,19 @@ const LOOKS={
 };
 const LOOK_LABEL={uomo:'Capelli uomo',donna:'Capelli donna',barba:'Barba',mani:'Unghie mani',piedi:'Unghie piedi'};
 const LOOK_KIND={uomo:'capelli',donna:'capelli',barba:'barba',mani:'mani',piedi:'piedi'};
+function lookReset(){LK={file:null,b64:null,mime:'image/jpeg',style:null,kind:'auto',group:LK&&LK.group||null,note:'',text:'',ambito:''};const src=$('#lkSrc');if(src){src.src='';src.hidden=true}$('#lkDropTxt').hidden=false;$('#lkOut').hidden=true;$('#lkImg').src='';$('#lkMsg').textContent='';if(curSalon&&SALONS[curSalon])drawLook(curSalon)}
+function lookServices(k,ambito,text){const sv=(cfg(k).services||[]);const t=(text||'').toLowerCase();const find=re=>sv.find(x=>re.test(x.name.toLowerCase()));const ids=[];const add=x=>{if(x&&!ids.includes(x.id))ids.push(x.id)};
+  const wantsBeard=/barba|baffi|pizzetto/.test(t), wantsHair=/capell|taglio|sfumat|fade|ciuffo|frangia|bob|pixie|scalat|rasat|buzz|crop|quiff|pompadour|undercut|mullet|ricci|lisci|onde/.test(t), wantsColor=/colore|biondo|castano|rame|rosso|nero|balayage|meches|mèches|shatush|tinta|schiarit/.test(t);
+  if(ambito==='mani'){add(find(/manicure|semipermanente|unghie|gel/));}
+  else if(ambito==='piedi'){add(find(/pedicure/));}
+  else{const combo=find(/taglio.*barba|barba.*taglio|completo/);const hair=wantsHair||ambito==='capelli'||!wantsBeard;const beard=wantsBeard||ambito==='barba';
+    if(hair&&beard&&combo)add(combo);else{if(hair)add(find(/taglio|cut/)||find(/piega/));if(beard)add(find(/barba/));}
+    if(wantsColor)add(find(/colore|colour|tinta|balayage|meches/));}
+  return ids}
 let LK={file:null,b64:null,mime:'image/jpeg',style:null,kind:'auto',group:null,note:'',text:''};
 function lookGroups(s){const cats=(s.cats||[]).map(c=>c.id);let g=[];if(s.brand==='barber')g=['uomo','barba'];else if(s.brand==='beauty')g=['mani','piedi','donna'];else if(s.cats){if(cats.includes('capelli'))g.push('donna','uomo');if(cats.includes('barba'))g.push('barba');if(cats.includes('estetica'))g.push('mani','piedi')}else g=['donna','uomo','barba'];const sv=cfg(curSalon).services||[];const has=w=>sv.some(x=>new RegExp(w,'i').test(x.name));if(has('manicure|unghie|semipermanente|gel')&&!g.includes('mani'))g.push('mani');if(has('pedicure')&&!g.includes('piedi'))g.push('piedi');return [...new Set(g)]}
 function drawLook(k){
+  if(LK._salon&&LK._salon!==k){LK.b64=null;LK.text='';LK.style=null;LK.ambito='';const src=$('#lkSrc');if(src){src.src='';src.hidden=true}$('#lkDropTxt').hidden=false;$('#lkImg').src=''}LK._salon=k;
   const s=SALONS[k]; $('#sLookSec').hidden=cfg(k).lookOff===true||(LIVE&&PLAN(s)!=='look'&&!s.addon_look);
   const groups=lookGroups(s); if(!LK.group||!groups.includes(LK.group))LK.group=groups[0];
   const stepTxt=!LK.b64?'1. Scatta o scegli la foto: il viso per capelli e barba, le mani o i piedi per le unghie.':'2. Descrivi a parole il look che vuoi (oppure tocca un suggerimento), poi premi Mostrami.';
@@ -1371,13 +1390,13 @@ $('#lkGo').addEventListener('click',async()=>{
   try{
     if(!LIVE){await new Promise(r=>setTimeout(r,1500));throw new Error('demo')}
     const r=await fetch(SB_URL+'/functions/v1/look',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:LK.b64,mime:'image/jpeg',style:LK.text.trim(),kind:'auto',salone:curSalon})});
-    const j=await r.json(); if(!r.ok||!j.data) throw new Error(r.status===422&&j.error?'422:'+j.error:(j.error||'errore'));
+    const j=await r.json(); if(!r.ok||!j.data) throw new Error(r.status===422&&j.error?'422:'+j.error:(j.error||'errore')); LK.ambito=j.ambito||'';
     $('#lkImg').src=`data:${j.mime};base64,${j.data}`; $('#lkOut').hidden=false; $('#lkMsg').textContent=''; $('#lkOut').scrollIntoView({behavior:'smooth',block:'center'});
   }catch(e){if(e.message.startsWith('422:'))toast(e.message.slice(4));$('#lkMsg').textContent=e.message.startsWith('422:')?e.message.slice(4):e.message==='demo'?'Nell\'anteprima la generazione non è attiva: online il risultato compare qui.':'La prova del look non è disponibile in questo momento. Puoi comunque prenotare e dirlo a voce.'}
   btn.disabled=false; btn.textContent='Mostrami';
 });
-$('#lkAgain').addEventListener('click',()=>{$('#lkOut').hidden=true;$('#lkStyles').scrollIntoView({behavior:'smooth',block:'center'})});
-$('#lkBook').addEventListener('click',()=>{openBook(null);B.note='Look scelto con "Prova il look": '+LK.text.trim();});
+$('#lkAgain').addEventListener('click',()=>{lookReset();$('#lkDrop').scrollIntoView({behavior:'smooth',block:'center'})});
+$('#lkBook').addEventListener('click',()=>{const ids=lookServices(curSalon,LK.ambito,LK.text);const note='Look scelto con "Prova il look": '+LK.text.trim();openBook(null);B.note=note;B.svcs=ids.slice();B.lookConfirm=ids.length>0;B.lookText=LK.text.trim();lookReset();drawBook();});
 /* ---------- chiusure (salone o operatore) ---------- */
 const closures=k=>(cfg(k).closures=cfg(k).closures||[]);
 const isClosed=(k,date,staffId)=>closures(k).some(c=>date>=c.from&&date<=c.to&&(!c.staff||c.staff===staffId));
