@@ -340,7 +340,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sc-h{font-size:14px;color:var(--muted);font-weight:600;margin:18px 0 8px}
 .sc-list{display:grid;gap:8px}
 .sc-svc{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font:inherit;color:inherit;cursor:pointer;min-height:56px}
-.sc-svc:hover{border-color:#17181C}
+.sc-svc:hover{border-color:var(--line)}.sc-cta{margin:16px 0 8px}
 .sc-svc small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .sc-p{font-weight:600;white-space:nowrap}
 .sc-off{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--muted)}
@@ -538,6 +538,7 @@ body.native a[href="#home"]{pointer-events:none;text-decoration:none}body.native
       <h2>Trattamenti</h2>
       <p class="lead">Scegli, guarda gli orari liberi, prenota. Ti ricordiamo noi l'appuntamento.</p>
       <ul class="svc-list" id="sServices"></ul>
+      <div style="margin-top:18px"><button class="btn" data-book>Prenota</button></div>
     </div>
 
     <div class="s-sec">
@@ -1110,7 +1111,7 @@ function showScheda(k){
   const grp=cats?cats.map(ct=>({name:ct.name,list:svcs.filter(x=>x.cat===ct.id)})).filter(g=>g.list.length):[{name:null,list:svcs}];
   v.innerHTML=`${LIVE&&isDemoSalon(s)?'<div style="background:#17181C;color:#fff;text-align:center;font-size:13px;padding:8px 14px">Salone di esempio: prenotazione di prova, nessuno ti aspetta davvero.</div>':''}<div class="sc-wrap">
     <header class="sc-head"><div class="sc-name">${s.name}</div><div class="sc-sub">${[s.addr,s.phone].filter(Boolean).join(' · ')}</div>${lic.ok?`<div class="sc-next">${n?'Prima disponibilità: '+whenTxt(n):'Prenotazione online'}</div>`:''}</header>
-    ${lic.ok?grp.map(g=>`${g.name?`<h2 class="sc-h">${g.name}</h2>`:''}<div class="sc-list">${g.list.map(x=>`<button class="sc-svc" data-book="${x.id}" ${cats?`data-cat="${x.cat||''}"`:''}><span><b>${x.name}</b><small>${x.dur} min</small></span><span class="sc-p">${eur(x.price)}</span></button>`).join('')}</div>`).join(''):`<p class="sc-off">Le prenotazioni online sono momentaneamente sospese. Per un appuntamento chiama il ${s.phone||'salone'}.</p>`}
+    ${lic.ok?grp.map(g=>`${g.name?`<h2 class="sc-h">${g.name}</h2>`:''}<div class="sc-list">${g.list.map(x=>`<div class="sc-svc"><span><b>${x.name}</b><small>${x.dur} min</small></span><span class="sc-p">${eur(x.price)}</span></div>`).join('')}</div>`).join('')+`<div class="sc-cta"><button class="btn" data-book>Prenota</button></div>`:`<p class="sc-off">Le prenotazioni online sono momentaneamente sospese. Per un appuntamento chiama il ${s.phone||'salone'}.</p>`}
     <section class="sc-info"><div><h3>Orari</h3><div class="hours">${[1,2,3,4,5,6,0].map(d=>`<span>${DAYS[d]}</span><span>${(r=>r.length?fmtRanges(r):'chiuso')(ranges(c.hours[d]))}</span>`).join('')}</div></div><div><h3>Dove</h3><p>${s.addr||''}${s.citta?'<br>'+s.citta:''}</p><a class="btn ghost sm" href="https://www.google.com/maps/search/${encodeURIComponent(s.name+' '+(s.addr||''))}" target="_blank" rel="noopener">Apri in Google Maps</a></div></section>
     <footer class="sc-foot">${s.foot||s.name} · Prenotazioni con <a href="#home">Oramia</a></footer></div>`;
   v.querySelectorAll('[data-book]').forEach(b=>b.addEventListener('click',()=>openBook(b.dataset.book,b.dataset.cat||null)));
@@ -1199,25 +1200,25 @@ function renderSalon(k){
   $('#sLinks').innerHTML=links.map(x=>`<a class="btn ghost sm" href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join('');
   const n=nextFree(k);
   if(s.brand==='barber'){
-    $('#sHero').innerHTML=`<div class="board"><h1>${s.claim}</h1><p>${s.intro}</p><ul class="menu">${c.services.map(x=>`<li><button data-book="${x.id}"><span class="n">${x.name}</span><span class="p">${x.price}</span><span class="d">${x.desc||''} <b>${x.dur} min</b></span></button></li>`).join('')}</ul><div class="cta"><button class="btn" data-book>${s.cta||'Prenota un posto'}</button><span class="next">${n?'Prima poltrona libera: '+whenTxt(n):''}</span></div></div>`;
+    $('#sHero').innerHTML=`<div class="board"><h1>${s.claim}</h1><p>${s.intro}</p><ul class="menu">${c.services.map(x=>`<li><button type="button" style="cursor:default"><span class="n">${x.name}</span><span class="p">${x.price}</span><span class="d">${x.desc||''} <b>${x.dur} min</b></span></button></li>`).join('')}</ul><div class="cta"><button class="btn" data-book>${s.cta||'Prenota un posto'}</button><span class="next">${n?'Prima poltrona libera: '+whenTxt(n):''}</span></div></div>`;
     $('#sSvcSec').hidden=true; $('#sTeamTitle').textContent='Chi taglia';
   } else if(s.brand==='studio'){
     $('#sHero').innerHTML=`<div class="studio"><h1>${s.claim}</h1><div class="row2"><div><p>${s.intro}</p><button class="btn" data-book>${s.cta||'Prenota'}</button></div><div class="meta"><span>Primo posto</span><b>${n?whenTxt(n):'—'}</b><span>Dove</span><b>${s.addr}</b><span>Oggi</span><b>${fmtRanges(dayOpen(k,ymd(today())))}</b></div></div></div>`;
     $('#sSvcSec').hidden=false; $('#sTeamTitle').textContent='Il team';
-    $('#sServices').innerHTML=c.services.map(x=>`<li><span class="min">${x.dur}<small>min</small></span><span class="n">${x.name}</span><span class="p">${eur(x.price)}</span><button class="btn ghost sm" data-book="${x.id}">Prenota</button><span class="d">${x.desc||''}</span></li>`).join('');
+    $('#sServices').innerHTML=c.services.map(x=>`<li><span class="min">${x.dur}<small>min</small></span><span class="n">${x.name}</span><span class="p">${eur(x.price)}</span><span class="d">${x.desc||''}</span></li>`).join('');
   } else if(s.brand==='classic'){
     $('#sHero').innerHTML=`<div class="classic"><div class="est">${s.est||'DAL 1988'}</div><h1>${s.claim}</h1><p>${s.intro}</p><button class="btn" data-book>${s.cta||'Prenota un appuntamento'}</button><div class="note" style="margin-top:12px;font-size:14px">${n?'Primo posto libero: '+whenTxt(n):''}</div></div>`;
     $('#sSvcSec').hidden=false; $('#sTeamTitle').textContent='Chi vi accoglie';
-    $('#sServices').innerHTML=c.services.map(x=>`<li><span class="min">${x.dur}<small>min</small></span><span class="n">${x.name}</span><span class="p">${eur(x.price)}</span><button class="btn ghost sm" data-book="${x.id}">Prenota</button><span class="d">${x.desc||''}</span></li>`).join('');
+    $('#sServices').innerHTML=c.services.map(x=>`<li><span class="min">${x.dur}<small>min</small></span><span class="n">${x.name}</span><span class="p">${eur(x.price)}</span><span class="d">${x.desc||''}</span></li>`).join('');
   } else if(s.brand==='family'){
     $('#sHero').innerHTML=`<div class="fam"><h1>${s.claim}</h1><p>${s.intro}</p><div class="doors">${(s.cats||[]).map(ct=>{const first=c.services.find(x=>x.cat===ct.id);const nn=first?nextFree(k,first.id,ct.id):null;return `<button class="door" data-book-cat="${ct.id}"><b>${ct.name}</b><span>${ct.who}</span><i>${nn?'Primo posto: '+whenTxt(nn):'Vedi orari'}</i></button>`}).join('')}</div></div>`;
     $('#sSvcSec').hidden=false; $('#sTeamTitle').textContent='Chi lavora qui';
-    $('#sServices').innerHTML=s.cats.map(ct=>`<li style="display:block;border:0;padding:0"><div class="svc-group"><h3>${ct.name}</h3><p class="by">${ct.who}</p><ul class="svc-list">${c.services.filter(x=>x.cat===ct.id).map(x=>`<li><span class="min">${x.dur}<small>min</small></span><span class="n">${x.name}</span><span class="p">${eur(x.price)}</span><button class="btn ghost sm" data-book="${x.id}">Prenota</button><span class="d">${x.desc||''}</span></li>`).join('')}</ul></div></li>`).join('');
+    $('#sServices').innerHTML=s.cats.map(ct=>`<li style="display:block;border:0;padding:0"><div class="svc-group"><h3>${ct.name}</h3><p class="by">${ct.who}</p><ul class="svc-list">${c.services.filter(x=>x.cat===ct.id).map(x=>`<li><span class="min">${x.dur}<small>min</small></span><span class="n">${x.name}</span><span class="p">${eur(x.price)}</span><span class="d">${x.desc||''}</span></li>`).join('')}</ul></div></li>`).join('');
   } else {
     const now=new Date(), hh=now.getHours()%12, mm=now.getMinutes();
     $('#sHero').innerHTML=`<div class="now"><div><h1>${n?`Oggi alle <em>${hm(n.t)}</em> c'è una cabina libera.`:'Prenota il tuo momento.'}</h1><p>${s.intro}</p><div class="cta"><button class="btn" data-book>${s.cta||'Prenota adesso'}</button><span style="color:var(--muted);font-size:14px">${n&&n.i>0?'Il primo posto libero è '+whenTxt(n):'Oppure scegli un altro giorno'}</span></div></div><div class="clock" aria-hidden="true"><i class="hand-h" style="transform:rotate(${hh*30+mm/2}deg)"></i><i class="hand-m" style="transform:rotate(${mm*6}deg)"></i><b></b><small>adesso</small></div></div>`;
     $('#sSvcSec').hidden=false; $('#sTeamTitle').textContent='Chi ti aspetta';
-    $('#sServices').innerHTML=c.services.map(x=>`<li><span class="min">${x.dur}<small>min</small></span><span class="n">${x.name}</span><span class="p">${eur(x.price)}</span><button class="btn ghost sm" data-book="${x.id}">Prenota</button><span class="d">${x.desc||''}</span></li>`).join('');
+    $('#sServices').innerHTML=c.services.map(x=>`<li><span class="min">${x.dur}<small>min</small></span><span class="n">${x.name}</span><span class="p">${eur(x.price)}</span><span class="d">${x.desc||''}</span></li>`).join('');
   }
   const lic=licenza(s); $$('#vSalon [data-book]').forEach(b=>{b.disabled=!lic.ok}); if(!lic.ok){$('#sHero').innerHTML=`<div style="padding:60px 0 30px"><h1 style="font-size:clamp(28px,4vw,44px)">${s.name}</h1><p style="color:var(--muted);font-size:17px;max-width:50ch">Le prenotazioni online sono momentaneamente sospese. Per un appuntamento chiama il ${s.phone||'salone'}.</p></div>`;$('#sSvcSec').hidden=true}
   let cs=$('#customCss'); if(!cs){cs=document.createElement('style');cs.id='customCss';document.head.append(cs)} cs.textContent=s.customCss?s.customCss.replace(/\.salon/g,'#vSalon'):'';
