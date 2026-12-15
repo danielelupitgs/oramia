@@ -1256,7 +1256,7 @@ function openBook(svcId,cat,edit){
   $('#sheet').hidden=false; document.body.style.overflow='hidden'; drawBook();
   if(LIVE&&!AUTH.user){liveOcc(curSalon,edit).then(()=>{if(B&&B.step===1)drawBook()})}
 }
-function closeBook(){const wasEdit=B&&B.edit;$('#sheet').hidden=true;document.body.style.overflow='';B=null;if(wasEdit&&location.hash.startsWith('#p-'))renderManage(location.hash.slice(3))}
+function closeBook(){const wasEdit=B&&B.edit,done=B&&B.step===4;$('#sheet').hidden=true;document.body.style.overflow='';B=null;if(wasEdit&&location.hash.startsWith('#p-'))renderManage(location.hash.slice(3));else if(done&&NATIVE&&APPKIND==='clienti'){location.hash='#trova';toast('Prenotazione registrata')}}
 $('#pClose').addEventListener('click',closeBook);
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeBook()});
 document.addEventListener('click',e=>{const d=e.target.closest('[data-book-cat]');if(d){openBook(null,d.dataset.bookCat);return}const b=e.target.closest('[data-book]');if(b&&!b.closest('#sheet'))openBook(b.dataset.book||null)});
