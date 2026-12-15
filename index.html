@@ -1743,7 +1743,7 @@ function route(){
 }
 if(LIVE){
   const {data:{session}}=await sb.auth.getSession(); await liveSetUser(session&&session.user); if(AUTH.user&&!AUTH.admin){try{if(localStorage.getItem('oramia_invito'))await finishInvite()}catch(_){}}
-  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='INITIAL_SESSION')return;if(ev==='SIGNED_IN'&&!AUTH.user)LOCKED=false; // sblocca solo un vero accesso con password, non il ripristino automatico della sessioneliveSetUser(s&&s.user).then(async()=>{ownerLoaded={};if(ev==='SIGNED_IN'&&await finishInvite())return;if(ev==='SIGNED_IN'&&!location.hash.match(/^#(agenda|clienti|messaggi|impostazioni|oramia|nuovo)/))location.hash=AUTH.admin?'#oramia':'#agenda';route()})});
+  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='INITIAL_SESSION')return;if(ev==='SIGNED_IN'&&!AUTH.user)LOCKED=false;/* sblocca solo un vero accesso, non il ripristino automatico della sessione */liveSetUser(s&&s.user).then(async()=>{ownerLoaded={};if(ev==='SIGNED_IN'&&await finishInvite())return;if(ev==='SIGNED_IN'&&!location.hash.match(/^#(agenda|clienti|messaggi|impostazioni|oramia|nuovo)/))location.hash=AUTH.admin?'#oramia':'#agenda';route()})});
   $('#lgIn').addEventListener('click',async()=>{const {error}=await sb.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});if(error){toast('Accesso non riuscito: '+itErr(error.message));return}if(LOCKED){LOCKED=false;$('#lgEmail').readOnly=false;$('#lgOut2').textContent='Esci';location.hash=APPKIND==='admin'?'#oramia':'#agenda';route()}});
   // nessun logout o blocco automatico al rientro dallo sfondo: la sessione resta attiva finché l'utente non preme "Esci"
   $('#lgPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lgIn').click()});
