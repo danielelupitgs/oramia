@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "65358812508",
+    "project_id": "oramia-6ac82",
+    "storage_bucket": "oramia-6ac82.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:65358812508:android:79982ad98d44542e7b5d99",
+        "android_client_info": {
+          "package_name": "it.oramia.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyADCr2RLUEb4zHHwdPtx0fZKiT7Bp5k0SE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:65358812508:android:3eeb71b0ef0406d67b5d99",
+        "android_client_info": {
+          "package_name": "it.oramia.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyADCr2RLUEb4zHHwdPtx0fZKiT7Bp5k0SE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
