@@ -43,21 +43,23 @@ Deno.serve(async (req: Request) => {
     mani: { soggetto: "mani", cosa: "fingernails (manicure: shape, length, color, nail art)", dove: "nail salon" },
     piedi: { soggetto: "piedi", cosa: "toenails (pedicure: shape, color, nail art)", dove: "nail salon" },
   };
-  const kd = kinds[kind] || kinds.capelli;
+  let kd = kinds[kind] || null; // kind "auto": lo decide il classificatore dalla foto e dalla richiesta
   try {
     const chk = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${KEY}`, { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts: [{ text: `You screen photos for a hair & nail salon "try the look" tool. Answer ONLY JSON: {"soggetto":"viso|mani|piedi|altro","richiesta_ok":true|false,"motivo":"breve, in italiano"}.
-soggetto rules: "viso" = ONE adult person whose head and hair are clearly visible (a selfie, a portrait, a half-body or even full-body photo is fine as long as the head is clearly visible). "mani" = the photo mainly shows hands/fingernails. "piedi" = mainly feet/toenails. "altro" = no person's head visible, a crowd, a child, a drawing/logo, an object or a landscape.
-richiesta_ok = true if the requested change concerns hair, haircut, hair color, beard or nails. false ONLY if it clearly asks for something else (clothes/outfit, body shape, eyes/face surgery, tattoos, another person, background).
-Requested change: "${(style + " " + note).replace(/"/g, "'")}".` }, { inline_data: { mime_type: mime, data: image } }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }) });
+      body: JSON.stringify({ contents: [{ parts: [{ text: `You screen photos and requests for a hair, barber & nail salon "try the look" tool. Answer ONLY JSON: {"soggetto":"viso|mani|piedi|altro","ambito":"capelli|barba|mani|piedi|altro","richiesta_ok":true|false,"motivo":"breve, in italiano"}.
+soggetto = what the photo shows: "viso" = ONE adult person whose head and hair are clearly visible (selfie, portrait, half-body or full-body photo are all fine if the head is clearly visible); "mani" = mainly hands/fingernails; "piedi" = mainly feet/toenails; "altro" = no person's head visible, a crowd, a child, a drawing/logo, an object or a landscape.
+ambito = what the request is about: "capelli" (haircut, hair color, styling, fade, fringe...), "barba" (beard, mustache, shave; if it mentions both hair and beard answer "barba"), "mani" (manicure, fingernails), "piedi" (pedicure, toenails), "altro" (anything else).
+richiesta_ok = true if the request concerns hair, beard or nails and matches the photo (hair/beard needs soggetto viso, nails need mani or piedi). false if it asks for clothes/outfit, body shape, face/eye changes, tattoos, other people, background, or is unrelated or empty.
+Request (Italian, from the client): "${(style + " " + note).replace(/"/g, "'")}".` }, { inline_data: { mime_type: mime, data: image } }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }) });
     const cj = await chk.json(); const txt = cj?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "{}";
     const c = JSON.parse(txt.replace(/^```json|```$/g, ""));
     console.log("classificazione", kind, JSON.stringify(c));
+    if (!kd) kd = kinds[c.ambito] || null;
+    if (c.richiesta_ok === false || !kd || c.ambito === "altro") return json({ error: "Prova il look è dedicato a tagli, colore, barba e unghie: descrivi cosa vuoi cambiare a capelli, barba o unghie." + (c.motivo ? " (" + c.motivo + ")" : ""), classificazione: c }, 422);
     if (c.soggetto !== kd.soggetto) return json({ error: (kd.soggetto === "viso" ? "Serve una foto in cui si vedano bene testa e capelli di una sola persona." : kd.soggetto === "mani" ? "Serve una foto delle mani con le unghie ben visibili." : "Serve una foto dei piedi con le unghie ben visibili.") + (c.motivo ? " (" + c.motivo + ")" : ""), classificazione: c }, 422);
-    if (c.richiesta_ok === false) return json({ error: "Prova il look è dedicato a tagli, colore, barba e unghie: non può cambiare vestiti, corpo o altro." + (c.motivo ? " (" + c.motivo + ")" : ""), classificazione: c }, 422);
-  } catch (_) { /* classificatore non disponibile: si prosegue con le regole del prompt */ }
+  } catch (_) { if (!kd) kd = kinds.capelli; /* classificatore non disponibile: si prosegue con le regole del prompt */ }
   const keep = kd.soggetto === "viso" ? "same face, identity, expression, pose, lighting, background and clothing" : "same hands/feet, skin, pose, lighting, background, jewelry and clothing";
-  const prompt = `Photo editing task for a ${kd.dove}. Keep this exact photo: ${keep}. Change ONLY the ${kd.cosa} to: ${style}${note ? ". Extra details from the client: " + note : ""}. Do NOT change clothes, body, face features, skin or anything else. Make it look like a real photo taken after a visit to a professional ${kd.dove}: natural, realistic, flattering, no text, no watermark. Output the edited photo.`;
+  const prompt = `Photo editing task for a ${kd.dove}. Keep this exact photo: ${keep}. Change ONLY the ${kd.cosa} according to this request written in Italian by the client: "${style}"${note ? " (" + note + ")" : ""}. Do NOT change clothes, body, face features, skin or anything else. Make it look like a real photo taken after a visit to a professional ${kd.dove}: natural, realistic, flattering, no text, no watermark. Output the edited photo.`;
   const errors: string[] = [];
   for (const m of MODELS) {
     try { const out = await gen(m, prompt, mime, image); return json(out); } catch (e: any) { errors.push(e.message); }

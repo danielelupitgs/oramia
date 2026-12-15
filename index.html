@@ -1352,31 +1352,31 @@ const LOOKS={
 };
 const LOOK_LABEL={uomo:'Capelli uomo',donna:'Capelli donna',barba:'Barba',mani:'Unghie mani',piedi:'Unghie piedi'};
 const LOOK_KIND={uomo:'capelli',donna:'capelli',barba:'barba',mani:'mani',piedi:'piedi'};
-let LK={file:null,b64:null,mime:'image/jpeg',style:null,kind:'capelli',group:null,note:''};
+let LK={file:null,b64:null,mime:'image/jpeg',style:null,kind:'auto',group:null,note:'',text:''};
 function lookGroups(s){const cats=(s.cats||[]).map(c=>c.id);let g=[];if(s.brand==='barber')g=['uomo','barba'];else if(s.brand==='beauty')g=['mani','piedi','donna'];else if(s.cats){if(cats.includes('capelli'))g.push('donna','uomo');if(cats.includes('barba'))g.push('barba');if(cats.includes('estetica'))g.push('mani','piedi')}else g=['donna','uomo','barba'];const sv=cfg(curSalon).services||[];const has=w=>sv.some(x=>new RegExp(w,'i').test(x.name));if(has('manicure|unghie|semipermanente|gel')&&!g.includes('mani'))g.push('mani');if(has('pedicure')&&!g.includes('piedi'))g.push('piedi');return [...new Set(g)]}
 function drawLook(k){
   const s=SALONS[k]; $('#sLookSec').hidden=cfg(k).lookOff===true||(LIVE&&PLAN(s)!=='look'&&!s.addon_look);
-  const groups=lookGroups(s); if(!LK.group||!groups.includes(LK.group))LK.group=groups[0]; LK.kind=LOOK_KIND[LK.group];
-  const stepTxt=!LK.b64?'1. Scatta o scegli la foto (viso dalle spalle in su; per le unghie, mani o piedi).':!LK.style?'2. Cosa vuoi provare? Scegli la categoria e lo stile.':'3. Premi Mostrami. Nei dettagli puoi aggiungere richieste (es. "sfumatura più bassa").';
-  $('#lkStyles').innerHTML=`<p class="note" style="flex-basis:100%;margin:0 0 4px">${stepTxt}</p>`+(groups.length>1?`<div class="chips" style="flex-basis:100%;margin-bottom:6px">${groups.map(g=>`<button class="chip" data-grp="${g}" aria-pressed="${LK.group===g}">${LOOK_LABEL[g]}</button>`).join('')}</div>`:'')+LOOKS[LK.group].map(x=>`<button class="chip" data-look="${x[1]}" aria-pressed="${LK.style===x[1]}">${x[0]}</button>`).join('')+`<input id="lkNote" placeholder="Dettagli (facoltativo): es. sfumatura più bassa, ciuffo lungo" maxlength="120" value="${LK.note.replace(/"/g,'&quot;')}" style="flex-basis:100%;margin-top:8px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font:inherit">`;
-  $('#lkStyles').querySelectorAll('[data-grp]').forEach(b=>b.addEventListener('click',()=>{LK.group=b.dataset.grp;LK.style=null;drawLook(k)}));
-  $('#lkStyles').querySelectorAll('[data-look]').forEach(b=>b.addEventListener('click',()=>{LK.style=b.dataset.look;drawLook(k);}));
-  $('#lkNote').addEventListener('input',e=>{LK.note=e.target.value});
-  $('#lkGo').disabled=!(LK.b64&&LK.style); $('#lkOut').hidden=true;
+  const groups=lookGroups(s); if(!LK.group||!groups.includes(LK.group))LK.group=groups[0];
+  const stepTxt=!LK.b64?'1. Scatta o scegli la foto: il viso per capelli e barba, le mani o i piedi per le unghie.':'2. Descrivi a parole il look che vuoi (oppure tocca un suggerimento), poi premi Mostrami.';
+  $('#lkStyles').innerHTML=`<p class="note" style="flex-basis:100%;margin:0 0 4px">${stepTxt}</p><textarea id="lkText" rows="3" maxlength="300" placeholder="Descrivi il look che vuoi: es. sfumatura media, ciuffo lungo e barba corta ben definita" style="flex-basis:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font:inherit;resize:vertical">${LK.text.replace(/</g,'&lt;')}</textarea><details style="flex-basis:100%"><summary class="note" style="cursor:pointer">Suggerimenti</summary>`+(groups.length>1?`<div class="chips" style="margin:8px 0 6px">${groups.map(g=>`<button class="chip" data-grp="${g}" aria-pressed="${LK.group===g}">${LOOK_LABEL[g]}</button>`).join('')}</div>`:'')+`<div class="chips">${LOOKS[LK.group].map(x=>`<button class="chip" data-sugg="${x[0].replace(/"/g,'&quot;')}">${x[0]}</button>`).join('')}</div></details>`;
+  $('#lkStyles').querySelectorAll('[data-grp]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();LK.group=b.dataset.grp;drawLook(k);$('#lkStyles details').open=true}));
+  $('#lkStyles').querySelectorAll('[data-sugg]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const t=$('#lkText');LK.text=(t.value.trim()?t.value.trim().replace(/[.,;]?$/,', '):'')+b.dataset.sugg.toLowerCase();t.value=LK.text;LK.style=LK.text;$('#lkGo').disabled=!(LK.b64&&LK.text.trim().length>=3)}));
+  $('#lkText').addEventListener('input',e=>{LK.text=e.target.value;LK.style=LK.text.trim();$('#lkGo').disabled=!(LK.b64&&LK.text.trim().length>=3)});
+  $('#lkGo').disabled=!(LK.b64&&LK.text.trim().length>=3); $('#lkOut').hidden=true;
 }
-$('#lkFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();const u=URL.createObjectURL(f);img.onload=()=>{const sc=Math.min(1,1024/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=img.width*sc;cv.height=img.height*sc;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);const d=cv.toDataURL('image/jpeg',.85);LK.b64=d.split(',')[1];$('#lkSrc').src=d;$('#lkSrc').hidden=false;$('#lkDropTxt').hidden=true;$('#lkGo').disabled=!LK.style;$('#lkMsg').textContent=LK.style?'':'Ora scegli cosa vuoi provare.';drawLook(curSalon)};img.src=u;e.target.value=''});
+$('#lkFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();const u=URL.createObjectURL(f);img.onload=()=>{const sc=Math.min(1,1024/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=img.width*sc;cv.height=img.height*sc;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);const d=cv.toDataURL('image/jpeg',.85);LK.b64=d.split(',')[1];$('#lkSrc').src=d;$('#lkSrc').hidden=false;$('#lkDropTxt').hidden=true;$('#lkMsg').textContent='';drawLook(curSalon);setTimeout(()=>{const t=$('#lkText');if(t&&!t.value)t.focus()},100)};img.src=u;e.target.value=''});
 $('#lkGo').addEventListener('click',async()=>{
   const btn=$('#lkGo'); btn.disabled=true; btn.textContent='Un momento…'; $('#lkMsg').textContent='Ci vogliono 10-20 secondi.';
   try{
     if(!LIVE){await new Promise(r=>setTimeout(r,1500));throw new Error('demo')}
-    const r=await fetch(SB_URL+'/functions/v1/look',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:LK.b64,mime:'image/jpeg',style:LK.style,kind:LK.kind,note:LK.note,salone:curSalon})});
+    const r=await fetch(SB_URL+'/functions/v1/look',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:LK.b64,mime:'image/jpeg',style:LK.text.trim(),kind:'auto',salone:curSalon})});
     const j=await r.json(); if(!r.ok||!j.data) throw new Error(r.status===422&&j.error?'422:'+j.error:(j.error||'errore'));
     $('#lkImg').src=`data:${j.mime};base64,${j.data}`; $('#lkOut').hidden=false; $('#lkMsg').textContent=''; $('#lkOut').scrollIntoView({behavior:'smooth',block:'center'});
-  }catch(e){$('#lkMsg').textContent=e.message.startsWith('422:')?e.message.slice(4):e.message==='demo'?'Nell\'anteprima la generazione non è attiva: online il risultato compare qui.':'La prova del look non è disponibile in questo momento. Puoi comunque prenotare e dirlo a voce.'}
+  }catch(e){if(e.message.startsWith('422:'))toast(e.message.slice(4));$('#lkMsg').textContent=e.message.startsWith('422:')?e.message.slice(4):e.message==='demo'?'Nell\'anteprima la generazione non è attiva: online il risultato compare qui.':'La prova del look non è disponibile in questo momento. Puoi comunque prenotare e dirlo a voce.'}
   btn.disabled=false; btn.textContent='Mostrami';
 });
 $('#lkAgain').addEventListener('click',()=>{$('#lkOut').hidden=true;$('#lkStyles').scrollIntoView({behavior:'smooth',block:'center'})});
-$('#lkBook').addEventListener('click',()=>{const name=($('#lkStyles [data-look][aria-pressed="true"]')||{}).textContent||'';openBook(null);B.note='Look scelto con "Prova il look": '+(LOOK_LABEL[LK.group]||'')+' · '+name+(LK.note?' · '+LK.note:'');});
+$('#lkBook').addEventListener('click',()=>{openBook(null);B.note='Look scelto con "Prova il look": '+LK.text.trim();});
 /* ---------- chiusure (salone o operatore) ---------- */
 const closures=k=>(cfg(k).closures=cfg(k).closures||[]);
 const isClosed=(k,date,staffId)=>closures(k).some(c=>date>=c.from&&date<=c.to&&(!c.staff||c.staff===staffId));
