@@ -318,3 +318,24 @@ begin
 end $$;
 drop trigger if exists richiesta_push on richieste;
 create trigger richiesta_push after insert on richieste for each row execute function richiesta_push();
+
+-- v13: i trigger di protezione decidono in base al ruolo della RICHIESTA (anon/authenticated), non all'utente del database
+-- (prima, essendo security definer, si auto-esentavano: un titolare poteva cambiare stato/piano del proprio salone)
+create or replace function public.richiesta_api() returns boolean language sql stable as $$ select coalesce(auth.role(),'') in ('anon','authenticated') $$;
+create or replace function public.saloni_protezione() returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  if not richiesta_api() or is_admin() then return new; end if;
+  if new.stato is distinct from old.stato or new.prova_fino is distinct from old.prova_fino or new.pagato_fino is distinct from old.pagato_fino or new.id <> old.id or new.gruppo is distinct from old.gruppo or new.codice_crm is distinct from old.codice_crm or new.addon_look is distinct from old.addon_look or new.addon_custom is distinct from old.addon_custom or new.piano is distinct from old.piano or new.dominio is distinct from old.dominio or new.codice is distinct from old.codice then
+    raise exception 'Campo riservato a Oramia';
+  end if;
+  return new;
+end $$;
+create or replace function public.pren_protezione() returns trigger language plpgsql security definer set search_path=public as $$
+declare r text; begin
+  if not richiesta_api() or is_admin() then return new; end if;
+  select ruolo into r from utenti_salone where user_id = auth.uid() and salone_id = old.salone_id;
+  if r = 'operatore' and (new.data <> old.data or new.inizio <> old.inizio or new.durata <> old.durata or new.servizi <> old.servizi or new.operatore <> old.operatore or new.nome <> old.nome or new.telefono <> old.telefono or new.salone_id <> old.salone_id) then
+    raise exception 'Gli operatori possono solo accettare, rifiutare o chiudere gli appuntamenti';
+  end if;
+  return new;
+end $$;
