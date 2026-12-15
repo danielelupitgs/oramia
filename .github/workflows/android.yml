@@ -30,7 +30,9 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - name: Chiave di firma fissa (così gli aggiornamenti si installano sopra la versione precedente)
-        run: mkdir -p ~/.android && cp .github/keys/debug.keystore ~/.android/debug.keystore
+        run: |
+          mkdir -p ~/.android && cp .github/keys/debug.keystore ~/.android/debug.keystore
+          echo "ORAMIA_KEYSTORE=$GITHUB_WORKSPACE/.github/keys/debug.keystore" >> $GITHUB_ENV
       - name: Dipendenze
         working-directory: ${{ matrix.dir }}
         run: npm install --no-audit --no-fund
@@ -42,6 +44,14 @@ jobs:
           if [ -f google-services.json ]; then cp google-services.json android/app/google-services.json; echo 'Firebase: google-services.json presente'; else echo 'Firebase: nessun google-services.json (notifiche push disattivate)'; fi
           npx @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#07091A' --iconBackgroundColorDark '#07091A' --splashBackgroundColor '#07091A' --splashBackgroundColorDark '#07091A'
           npx cap sync android
+          cat >> android/app/build.gradle <<'EOF2'
+
+          // Oramia: firma di test fissa (stessa chiave a ogni build, cosi' gli aggiornamenti si installano sopra)
+          android {
+              signingConfigs { debug { storeFile file(System.getenv("ORAMIA_KEYSTORE")); storePassword "android"; keyAlias "androiddebugkey"; keyPassword "android" } }
+              buildTypes { debug { signingConfig signingConfigs.debug } }
+          }
+          EOF2
       - name: Compila APK (firma di debug, installabile a mano)
         working-directory: ${{ matrix.dir }}/android
         run: |
