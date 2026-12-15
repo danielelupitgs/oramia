@@ -29,11 +29,12 @@ Deno.serve(async (req: Request) => {
   // il servizio è un extra: solo saloni con addon_look attivo e licenza valida
   const salone = String(body.salone || "");
   const SB = Deno.env.get("SUPABASE_URL") || "", AK = Deno.env.get("SUPABASE_ANON_KEY") || "";
-  const q = await fetch(`${SB}/rest/v1/saloni?id=eq.${encodeURIComponent(salone)}&select=addon_look,stato,prova_fino,pagato_fino`, { headers: { apikey: AK, authorization: `Bearer ${AK}` } });
+  const q = await fetch(`${SB}/rest/v1/saloni?id=eq.${encodeURIComponent(salone)}&select=addon_look,piano,stato,prova_fino,pagato_fino`, { headers: { apikey: AK, authorization: `Bearer ${AK}` } });
   const rows: any[] = q.ok ? await q.json() : [];
   const s0 = rows[0]; const oggi = new Date().toISOString().slice(0, 10);
   const attivo = s0 && ((s0.stato === "attivo" && (!s0.pagato_fino || s0.pagato_fino >= oggi)) || (s0.stato === "prova" && s0.prova_fino >= oggi));
-  if (!s0 || !s0.addon_look || !attivo) return json({ error: "Servizio non attivo per questo salone" }, 403);
+  const haLook = s0 && (s0.addon_look || s0.piano === "look" || s0.stato === "prova");
+  if (!s0 || !haLook || !attivo) return json({ error: "Servizio non attivo per questo salone" }, 403);
   // ---- controllo soggetto e richiesta: solo capelli, barba, unghie ----
   const note = String(body.note || "").slice(0, 200);
   const kinds: Record<string, { soggetto: string; cosa: string; dove: string }> = {
