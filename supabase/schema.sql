@@ -339,3 +339,13 @@ declare r text; begin
   end if;
   return new;
 end $$;
+
+-- v14: anteprima del look allegata alla prenotazione (bucket pubblico "look" + colonna look_url)
+alter table prenotazioni add column if not exists look_url text;
+insert into storage.buckets (id, name, public) values ('look','look', true) on conflict (id) do nothing;
+create policy look_upload on storage.objects for insert to anon, authenticated with check (bucket_id = 'look');
+create policy look_read on storage.objects for select to anon, authenticated using (bucket_id = 'look');
+create or replace function public.allega_look(p_token text, p_url text) returns void language sql security definer set search_path=public as $$
+  update prenotazioni set look_url = p_url where token = p_token and look_url is null and p_url like 'https://%';
+$$;
+grant execute on function public.allega_look(text,text) to anon, authenticated;

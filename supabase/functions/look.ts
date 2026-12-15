@@ -38,19 +38,21 @@ Deno.serve(async (req: Request) => {
   if (!s0 || !haLook || !attivo) return json({ error: "Servizio non attivo per questo salone" }, 403);
   // ---- controllo soggetto e richiesta: solo capelli, barba, unghie ----
   const note = String(body.note || "").slice(0, 200);
+  const listino: { id: string; nome: string; prezzo?: number }[] = Array.isArray(body.servizi) ? body.servizi.slice(0, 60).map((x: any) => ({ id: String(x.id), nome: String(x.nome || ""), prezzo: Number(x.prezzo) || 0 })) : [];
   const kinds: Record<string, { soggetto: string; cosa: string; dove: string }> = {
     capelli: { soggetto: "viso", cosa: "hair (cut, color, styling)", dove: "hair salon" },
     barba: { soggetto: "viso", cosa: "hair and beard (cut, fade, beard shape)", dove: "barber shop" },
     mani: { soggetto: "mani", cosa: "fingernails (manicure: shape, length, color, nail art)", dove: "nail salon" },
     piedi: { soggetto: "piedi", cosa: "toenails (pedicure: shape, color, nail art)", dove: "nail salon" },
   };
+  let classif: any = null;
   let kd = kinds[kind] || null; // kind "auto": lo decide il classificatore dalla foto e dalla richiesta
   try {
-    const chkBody = JSON.stringify({ contents: [{ parts: [{ text: `You screen photos and requests for a hair, barber & nail salon "try the look" tool. Answer ONLY JSON: {"soggetto":"viso|mani|piedi|altro","ambito":"capelli|barba|mani|piedi|altro","richiesta_ok":true|false,"motivo":"breve, in italiano"}.
+    const chkBody = JSON.stringify({ contents: [{ parts: [{ text: `You screen photos and requests for a hair, barber & nail salon "try the look" tool. Answer ONLY JSON: {"soggetto":"viso|mani|piedi|altro","ambito":"capelli|barba|mani|piedi|altro","richiesta_ok":true|false,"motivo":"breve, in italiano","servizi":["id",...]}.
 soggetto = what the photo shows: "viso" = ONE adult person whose head and hair are clearly visible (selfie, portrait, half-body or full-body photo are all fine if the head is clearly visible); "mani" = mainly hands/fingernails; "piedi" = mainly feet/toenails; "altro" = no person's head visible, a crowd, a child, a drawing/logo, an object or a landscape.
 ambito = what the request is about: "capelli" (haircut, hair color, styling, fade, fringe...), "barba" (beard, mustache, shave; if it mentions both hair and beard answer "barba"), "mani" (manicure, fingernails), "piedi" (pedicure, toenails), "altro" (anything else).
 richiesta_ok = true if the request concerns hair, beard or nails and matches the photo (hair/beard needs soggetto viso, nails need mani or piedi). false if it asks for clothes/outfit, body shape, face/eye changes, tattoos, other people, background, or is unrelated or empty.
-Request (Italian, from the client): "${(style + " " + note).replace(/"/g, "'")}".` }, { inline_data: { mime_type: mime, data: image } }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } });
+servizi = the ids of the salon services needed to realize the request, chosen ONLY from this price list (prefer a single combined service when it covers everything, e.g. "Taglio + barba" instead of two; include a color service only if the request asks for color; include every paid service the request implies; empty list if none fits): ${JSON.stringify(listino)}.\nRequest (Italian, from the client): "${(style + " " + note).replace(/"/g, "'")}".` }, { inline_data: { mime_type: mime, data: image } }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } });
     let cj: any = null;
     for (const cm of CLASSIFIERS) {
       const chk = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cm}:generateContent?key=${KEY}`, { method: "POST", headers: { "content-type": "application/json" }, body: chkBody });
@@ -62,6 +64,7 @@ Request (Italian, from the client): "${(style + " " + note).replace(/"/g, "'")}"
     const txt = cj.candidates[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "{}";
     const c = JSON.parse(txt.replace(/^```json|```$/g, ""));
     console.log("classificazione", kind, JSON.stringify(c));
+    classif = c;
     if (!kd) kd = kinds[c.ambito] || null;
     if (c.richiesta_ok === false || !kd || c.ambito === "altro") return json({ error: "Prova il look è dedicato a tagli, colore, barba e unghie: descrivi cosa vuoi cambiare a capelli, barba o unghie." + (c.motivo ? " (" + c.motivo + ")" : ""), classificazione: c }, 422);
     if (c.soggetto !== kd.soggetto) return json({ error: (kd.soggetto === "viso" ? "Serve una foto in cui si vedano bene testa e capelli di una sola persona." : kd.soggetto === "mani" ? "Serve una foto delle mani con le unghie ben visibili." : "Serve una foto dei piedi con le unghie ben visibili.") + (c.motivo ? " (" + c.motivo + ")" : ""), classificazione: c }, 422);
@@ -70,7 +73,7 @@ Request (Italian, from the client): "${(style + " " + note).replace(/"/g, "'")}"
   const prompt = `Photo editing task for a ${kd.dove}. Keep this exact photo: ${keep}. Change ONLY the ${kd.cosa} according to this request written in Italian by the client: "${style}"${note ? " (" + note + ")" : ""}. Do NOT change clothes, body, face features, skin or anything else. Make it look like a real photo taken after a visit to a professional ${kd.dove}: natural, realistic, flattering, no text, no watermark. Output the edited photo.`;
   const errors: string[] = [];
   for (const m of MODELS) {
-    try { const out = await gen(m, prompt, mime, image); return json({ ...out, ambito: Object.keys(kinds).find((x) => kinds[x] === kd) || "" }); } catch (e: any) { errors.push(e.message); }
+    try { const out = await gen(m, prompt, mime, image); return json({ ...out, ambito: Object.keys(kinds).find((x) => kinds[x] === kd) || "", servizi: Array.isArray(classif?.servizi) ? classif.servizi.filter((id: any) => listino.some((l) => l.id === String(id))).map(String) : [] }); } catch (e: any) { errors.push(e.message); }
   }
   return json({ error: "Generazione non riuscita", detail: errors }, 502);
 });
