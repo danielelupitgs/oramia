@@ -1,6 +1,7 @@
 // Oramia · Edge Function "look": prova un taglio o un colore su un selfie (Google Gemini, immagine → immagine)
 const KEY = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("API GOOGLE") || Deno.env.get("api google") || "";
-const MODELS = ["gemini-2.5-flash-image", "gemini-3-pro-image-preview", "gemini-2.0-flash-preview-image-generation"];
+const MODELS = ["gemini-3.1-flash-image", "gemini-2.5-flash-image", "gemini-3-pro-image-preview"];
+const CLASSIFIERS = ["gemini-3.5-flash-lite", "gemini-3-flash", "gemini-2.5-flash"];
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, x-client-info, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "content-type": "application/json" } });
 
@@ -45,13 +46,20 @@ Deno.serve(async (req: Request) => {
   };
   let kd = kinds[kind] || null; // kind "auto": lo decide il classificatore dalla foto e dalla richiesta
   try {
-    const chk = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${KEY}`, { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts: [{ text: `You screen photos and requests for a hair, barber & nail salon "try the look" tool. Answer ONLY JSON: {"soggetto":"viso|mani|piedi|altro","ambito":"capelli|barba|mani|piedi|altro","richiesta_ok":true|false,"motivo":"breve, in italiano"}.
+    const chkBody = JSON.stringify({ contents: [{ parts: [{ text: `You screen photos and requests for a hair, barber & nail salon "try the look" tool. Answer ONLY JSON: {"soggetto":"viso|mani|piedi|altro","ambito":"capelli|barba|mani|piedi|altro","richiesta_ok":true|false,"motivo":"breve, in italiano"}.
 soggetto = what the photo shows: "viso" = ONE adult person whose head and hair are clearly visible (selfie, portrait, half-body or full-body photo are all fine if the head is clearly visible); "mani" = mainly hands/fingernails; "piedi" = mainly feet/toenails; "altro" = no person's head visible, a crowd, a child, a drawing/logo, an object or a landscape.
 ambito = what the request is about: "capelli" (haircut, hair color, styling, fade, fringe...), "barba" (beard, mustache, shave; if it mentions both hair and beard answer "barba"), "mani" (manicure, fingernails), "piedi" (pedicure, toenails), "altro" (anything else).
 richiesta_ok = true if the request concerns hair, beard or nails and matches the photo (hair/beard needs soggetto viso, nails need mani or piedi). false if it asks for clothes/outfit, body shape, face/eye changes, tattoos, other people, background, or is unrelated or empty.
-Request (Italian, from the client): "${(style + " " + note).replace(/"/g, "'")}".` }, { inline_data: { mime_type: mime, data: image } }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }) });
-    const cj = await chk.json(); const txt = cj?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "{}";
+Request (Italian, from the client): "${(style + " " + note).replace(/"/g, "'")}".` }, { inline_data: { mime_type: mime, data: image } }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } });
+    let cj: any = null;
+    for (const cm of CLASSIFIERS) {
+      const chk = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cm}:generateContent?key=${KEY}`, { method: "POST", headers: { "content-type": "application/json" }, body: chkBody });
+      const cjx = await chk.json();
+      if (chk.ok && cjx?.candidates?.length) { cj = cjx; break; }
+      console.log("classificatore", cm, chk.status, JSON.stringify(cjx).slice(0, 200));
+    }
+    if (!cj) throw new Error("classificatore");
+    const txt = cj.candidates[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "{}";
     const c = JSON.parse(txt.replace(/^```json|```$/g, ""));
     console.log("classificazione", kind, JSON.stringify(c));
     if (!kd) kd = kinds[c.ambito] || null;
