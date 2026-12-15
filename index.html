@@ -31,6 +31,7 @@ h1,h2,h3{margin:0;font-family:var(--display);line-height:1.05;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.powered{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:inherit;opacity:.8;text-decoration:none}.powered img{height:22px;width:auto}.powered:hover{opacity:1}
 </style>
 </head>
 <body>
@@ -304,6 +305,7 @@ button,input,select,textarea{font:inherit;color:inherit}
     <footer class="hfoot">
       <span>Oramia · Perugia · <a href="mailto:info@oramia.it">info@oramia.it</a></span>
       <span><a href="#trova">Trova un salone vicino a te</a></span>
+      <a class="powered" href="https://www.tgsgroup.it" target="_blank" rel="noopener"><span>Powered by</span><img src="tgs.png" alt="TGS SRL"><span>TGS SRL</span></a>
     </footer>
   </div>
 </section>
@@ -561,6 +563,7 @@ body.native a[href="#home"]{pointer-events:none;text-decoration:none}body.native
     <footer class="s-foot">
       <span id="sFoot"></span>
       <span>Sito e prenotazioni: Oramia · <a id="sOwnerLink" href="#" style="color:inherit">area titolare</a></span>
+      <a class="powered" href="https://www.tgsgroup.it" target="_blank" rel="noopener"><span>Powered by</span><img src="tgs.png" alt="TGS SRL"><span>TGS SRL</span></a>
     </footer>
   </div>
   <button class="btn fab" data-book>Prenota ora</button>
@@ -750,6 +753,7 @@ body:not(.cassa) #iSvc td:nth-child(4),body:not(.cassa) .svc-head th:nth-child(4
     </div>
     <div id="lgApp" class="note" hidden style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">Per lavorare dal telefono scarica l'app <b>Oramia Pro</b> (Android) ed entra con le stesse credenziali.<br><a class="btn ghost sm" id="lgAppLink" href="#" style="margin-top:8px">Scarica Oramia Pro</a></div>
     <div style="margin-top:12px"><button class="btn ghost sm" id="lgOut2" hidden>Esci</button></div>
+    <div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line)"><a class="powered" href="https://www.tgsgroup.it" target="_blank" rel="noopener"><span>Powered by</span><img src="tgs.png" alt="TGS SRL"><span>TGS SRL</span></a></div>
   </div>
 </section>
 <section id="vOwner" class="own gutter" hidden>
@@ -1122,7 +1126,7 @@ function showScheda(k){
     <header class="sc-head"><div class="sc-name">${s.name}</div><div class="sc-sub">${[s.addr,s.phone].filter(Boolean).join(' · ')}</div>${lic.ok?`<div class="sc-next">${n?'Prima disponibilità: '+whenTxt(n):'Prenotazione online'}</div>`:''}</header>
     ${lic.ok?grp.map(g=>`${g.name?`<h2 class="sc-h">${g.name}</h2>`:''}<div class="sc-list">${g.list.map(x=>`<div class="sc-svc"><span><b>${x.name}</b><small>${x.dur} min</small></span><span class="sc-p">${eur(x.price)}</span></div>`).join('')}</div>`).join('')+`<div class="sc-cta"><button class="btn" data-book>Prenota</button></div>`:`<p class="sc-off">Le prenotazioni online sono momentaneamente sospese. Per un appuntamento chiama il ${s.phone||'salone'}.</p>`}
     <section class="sc-info"><div><h3>Orari</h3><div class="hours">${[1,2,3,4,5,6,0].map(d=>`<span>${DAYS[d]}</span><span>${(r=>r.length?fmtRanges(r):'chiuso')(ranges(c.hours[d]))}</span>`).join('')}</div></div><div><h3>Dove</h3><p>${s.addr||''}${s.citta?'<br>'+s.citta:''}</p><a class="btn ghost sm" href="https://www.google.com/maps/search/${encodeURIComponent(s.name+' '+(s.addr||''))}" target="_blank" rel="noopener">Apri in Google Maps</a></div></section>
-    <footer class="sc-foot">${s.foot||s.name} · Prenotazioni con <a href="#home">Oramia</a></footer></div>`;
+    <footer class="sc-foot">${s.foot||s.name} · Prenotazioni con <a href="#home">Oramia</a><br><a class="powered" href="https://www.tgsgroup.it" target="_blank" rel="noopener"><span>Powered by</span><img src="tgs.png" alt="TGS SRL"><span>TGS SRL</span></a></footer></div>`;
   v.querySelectorAll('[data-book]').forEach(b=>b.addEventListener('click',()=>openBook(b.dataset.book,b.dataset.cat||null)));
   document.title=s.name;
 }
