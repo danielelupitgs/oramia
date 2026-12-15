@@ -13,6 +13,8 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     strategy:
+      max-parallel: 1
+      fail-fast: false
       matrix:
         include:
           - dir: app
@@ -44,7 +46,7 @@ jobs:
         working-directory: ${{ matrix.dir }}/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon -q
+          for i in 1 2 3; do ./gradlew assembleDebug --no-daemon -q && break; echo 'riprovo tra 60s (Maven 429)'; sleep 60; done
           cp app/build/outputs/apk/debug/app-debug.apk ../../${{ matrix.out }}
       - uses: actions/upload-artifact@v4
         with: { name: '${{ matrix.out }}', path: '${{ matrix.out }}' }
