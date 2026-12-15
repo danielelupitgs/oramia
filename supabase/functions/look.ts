@@ -34,9 +34,25 @@ Deno.serve(async (req: Request) => {
   const s0 = rows[0]; const oggi = new Date().toISOString().slice(0, 10);
   const attivo = s0 && ((s0.stato === "attivo" && (!s0.pagato_fino || s0.pagato_fino >= oggi)) || (s0.stato === "prova" && s0.prova_fino >= oggi));
   if (!s0 || !s0.addon_look || !attivo) return json({ error: "Servizio non attivo per questo salone" }, 403);
-  const what = kind === "barba" ? "beard and hair" : kind === "estetica" ? "eyebrows, lashes, makeup or skin finish" : "hair";
-  const where = kind === "barba" ? "barber" : kind === "estetica" ? "beauty salon" : "hair salon";
-  const prompt = `Photo editing task. Keep this exact person: same face, identity, expression, pose, lighting, background and clothing. Change ONLY the ${what} to: ${style}. Make it look like a real photo taken after a visit to a professional ${where}: natural, realistic, flattering, no text, no watermark. Output the edited photo.`;
+  // ---- controllo soggetto e richiesta: solo capelli, barba, unghie ----
+  const note = String(body.note || "").slice(0, 200);
+  const kinds: Record<string, { soggetto: string; cosa: string; dove: string }> = {
+    capelli: { soggetto: "viso", cosa: "hair (cut, color, styling)", dove: "hair salon" },
+    barba: { soggetto: "viso", cosa: "hair and beard (cut, fade, beard shape)", dove: "barber shop" },
+    mani: { soggetto: "mani", cosa: "fingernails (manicure: shape, length, color, nail art)", dove: "nail salon" },
+    piedi: { soggetto: "piedi", cosa: "toenails (pedicure: shape, color, nail art)", dove: "nail salon" },
+  };
+  const kd = kinds[kind] || kinds.capelli;
+  try {
+    const chk = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${KEY}`, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: `Classify this photo for a hair & nail salon "try the look" tool. Answer ONLY JSON: {"soggetto":"viso|mani|piedi|altro","richiesta_ok":true|false,"motivo":"breve, in italiano"}. soggetto = what the photo mainly shows: a person's face/head (viso), hands (mani), feet (piedi) or anything else (altro: full body, clothes, objects, landscapes, several people, minors). richiesta_ok = true only if the requested change is about hair, beard or nails; false if it asks for clothes/outfit, body shape, face/eyes/skin changes, tattoos, other people, or anything unrelated. Requested change: "${(style + " " + note).replace(/"/g, "'")}".` }, { inline_data: { mime_type: mime, data: image } }] }], generationConfig: { responseMimeType: "application/json", temperature: 0 } }) });
+    const cj = await chk.json(); const txt = cj?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("") || "{}";
+    const c = JSON.parse(txt.replace(/^```json|```$/g, ""));
+    if (c.soggetto !== kd.soggetto) return json({ error: kd.soggetto === "viso" ? "Serve una foto del viso (dalle spalle in su): Prova il look funziona solo su capelli e barba." : kd.soggetto === "mani" ? "Serve una foto delle mani con le unghie ben visibili." : "Serve una foto dei piedi con le unghie ben visibili." }, 422);
+    if (c.richiesta_ok === false) return json({ error: "Prova il look è dedicato a tagli, colore, barba e unghie: non può cambiare vestiti, corpo o altro." + (c.motivo ? " (" + c.motivo + ")" : "") }, 422);
+  } catch (_) { /* classificatore non disponibile: si prosegue con le regole del prompt */ }
+  const keep = kd.soggetto === "viso" ? "same face, identity, expression, pose, lighting, background and clothing" : "same hands/feet, skin, pose, lighting, background, jewelry and clothing";
+  const prompt = `Photo editing task for a ${kd.dove}. Keep this exact photo: ${keep}. Change ONLY the ${kd.cosa} to: ${style}${note ? ". Extra details from the client: " + note : ""}. Do NOT change clothes, body, face features, skin or anything else. Make it look like a real photo taken after a visit to a professional ${kd.dove}: natural, realistic, flattering, no text, no watermark. Output the edited photo.`;
   const errors: string[] = [];
   for (const m of MODELS) {
     try { const out = await gen(m, prompt, mime, image); return json(out); } catch (e: any) { errors.push(e.message); }
