@@ -27,6 +27,8 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      - name: Chiave di firma fissa (così gli aggiornamenti si installano sopra la versione precedente)
+        run: mkdir -p ~/.android && cp .github/keys/debug.keystore ~/.android/debug.keystore
       - name: Dipendenze
         working-directory: ${{ matrix.dir }}
         run: npm install --no-audit --no-fund
@@ -35,6 +37,7 @@ jobs:
         run: |
           node sync-www.js
           npx cap add android
+          if [ -f google-services.json ]; then cp google-services.json android/app/google-services.json; echo 'Firebase: google-services.json presente'; else echo 'Firebase: nessun google-services.json (notifiche push disattivate)'; fi
           npx @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#07091A' --iconBackgroundColorDark '#07091A' --splashBackgroundColor '#07091A' --splashBackgroundColorDark '#07091A'
           npx cap sync android
       - name: Compila APK (firma di debug, installabile a mano)

@@ -268,3 +268,53 @@ create or replace function public.is_admin() returns boolean language sql stable
           or not exists(select 1 from auth.mfa_factors f where f.user_id=auth.uid() and f.status='verified'));
 $$;
 grant execute on function public.is_admin() to anon, authenticated;
+
+-- ===== v12: notifiche push (FCM) =====
+create table if not exists dispositivi (
+  token text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  app text not null check (app in ('pro','admin')),
+  piattaforma text, aggiornato_il timestamptz not null default now()
+);
+alter table dispositivi enable row level security;
+create policy dispositivi_mio on dispositivi for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+-- impostazioni private: URL funzione e segreto condiviso con la funzione push
+create table if not exists impostazioni_private (chiave text primary key, valore text not null);
+alter table impostazioni_private enable row level security; -- nessuna policy: solo service role e trigger (security definer)
+insert into impostazioni_private values ('push_url','https://qlcjwilewgrdbwkmrwih.supabase.co/functions/v1/push') on conflict do nothing;
+insert into impostazioni_private values ('push_secret', encode(gen_random_bytes(24),'hex')) on conflict do nothing;
+create or replace function public.notifica_push(p_app text, p_salone text, p_titolo text, p_testo text, p_dati jsonb default '{}'::jsonb) returns void language plpgsql security definer set search_path=public as $$
+declare u text; s text; begin
+  select valore into u from impostazioni_private where chiave='push_url';
+  select valore into s from impostazioni_private where chiave='push_secret';
+  if u is null then return; end if;
+  perform net.http_post(url := u, headers := jsonb_build_object('Content-Type','application/json','x-push-secret',coalesce(s,'')),
+    body := jsonb_build_object('app',p_app,'salone_id',p_salone,'titolo',p_titolo,'testo',p_testo,'dati',p_dati));
+exception when others then null; end $$;
+-- titolari/operatori: nuove prenotazioni, spostamenti, disdette
+create or replace function public.pren_push() returns trigger language plpgsql security definer set search_path=public as $$
+declare nome_s text; quando text; begin
+  select nome into nome_s from saloni where id = new.salone_id;
+  quando := to_char(new.data,'DD/MM') || ' ore ' || lpad((new.inizio/60)::text,2,'0') || ':' || lpad((new.inizio%60)::text,2,'0');
+  if tg_op = 'INSERT' and new.online then
+    if new.stato = 'pending' then perform notifica_push('pro', new.salone_id, 'Richiesta da confermare · '||nome_s, new.nome||' chiede '||quando, jsonb_build_object('salone',new.salone_id,'pren',new.id));
+    else perform notifica_push('pro', new.salone_id, 'Nuova prenotazione · '||nome_s, new.nome||' · '||quando, jsonb_build_object('salone',new.salone_id,'pren',new.id)); end if;
+  elsif tg_op = 'UPDATE' then
+    if new.stato = 'cancel' and old.stato <> 'cancel' and auth.uid() is null then
+      perform notifica_push('pro', new.salone_id, 'Disdetta · '||nome_s, new.nome||' ha disdetto '||quando, jsonb_build_object('salone',new.salone_id,'pren',new.id));
+    elsif (new.data <> old.data or new.inizio <> old.inizio) and auth.uid() is null then
+      perform notifica_push('pro', new.salone_id, 'Spostamento · '||nome_s, new.nome||' ora '||quando, jsonb_build_object('salone',new.salone_id,'pren',new.id));
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists pren_push on prenotazioni;
+create trigger pren_push after insert or update on prenotazioni for each row execute function pren_push();
+-- amministratore: richieste di demo/attivazione dalla vetrina
+create or replace function public.richiesta_push() returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  perform notifica_push('admin', null, 'Richiesta di attivazione', coalesce(new.salone,'')||' · '||coalesce(new.citta,'')||' · '||coalesce(new.nome,'')||' '||new.telefono, jsonb_build_object('richiesta',new.id::text));
+  return new;
+end $$;
+drop trigger if exists richiesta_push on richieste;
+create trigger richiesta_push after insert on richieste for each row execute function richiesta_push();
