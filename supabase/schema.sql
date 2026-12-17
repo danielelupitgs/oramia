@@ -349,3 +349,10 @@ create or replace function public.allega_look(p_token text, p_url text) returns 
   update prenotazioni set look_url = p_url where token = p_token and look_url is null and p_url like 'https://%';
 $$;
 grant execute on function public.allega_look(text,text) to anon, authenticated;
+
+-- v15: caparra / carta a garanzia (Stripe)
+alter table prenotazioni add column if not exists caparra_cents int, add column if not exists caparra_stato text, add column if not exists stripe_pi text, add column if not exists stripe_cust text, add column if not exists stripe_pm text;
+create or replace function public.cliente_nuovo(p_salone text, p_telefono text) returns boolean language sql stable security definer set search_path=public as $$
+  select not exists (select 1 from prenotazioni where salone_id = p_salone and regexp_replace(telefono,'\D','','g') = regexp_replace(p_telefono,'\D','','g') and stato = 'done');
+$$;
+grant execute on function public.cliente_nuovo(text,text) to anon, authenticated;
