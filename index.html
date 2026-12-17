@@ -910,9 +910,9 @@ body.native a[href="#home"]{pointer-events:none;text-decoration:none}body.native
         <label class="field">Promemoria (ore prima)<input type="number" id="iRemind" min="1" max="72"></label>
         <label class="field">Richiamo dopo (settimane)<input type="number" id="iRecall" min="2" max="26"></label>
       </div>
-      <label class="field" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="iDepNew" style="width:20px;height:20px;accent-color:var(--accent)"> Caparra ai nuovi clienti (chi non ha mai prenotato)</label>
+      <label class="field" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="iDepNew" style="width:20px;height:20px;accent-color:var(--accent)"> Richiedi la caparra per le prenotazioni online</label>
       <div class="row" style="margin-top:8px"><label class="field" style="margin:0">Importo (€)<input type="number" id="iDepAmt" min="1" max="200" step="1"></label><label class="field" style="margin:0">Modalità<select id="iDepMode"><option value="caparra">Caparra pagata subito (scalata dal conto)</option><option value="garanzia">Carta a garanzia (addebito solo se non si presenta)</option></select></label></div>
-      <p class="note" style="margin:6px 0 10px">Vale per i servizi con la spunta "Caparra" nel listino. Pagamenti con carta, Google Pay e Apple Pay tramite Stripe.</p>
+      <p class="note" style="margin:6px 0 10px">Vale per tutti i clienti, sui servizi con la spunta "Caparra" nel listino. Pagamenti con carta, Google Pay e Apple Pay tramite Stripe.</p>
       <button class="btn sm" id="iSave">Salva impostazioni</button>
     </div>
     <div class="card">
@@ -1281,14 +1281,14 @@ function drawBook(){
   if(B.step===0&&B.lookConfirm){
     $('#pTitle').textContent='Dal look che hai provato';
     const tdur=B.svcs.reduce((a,id)=>a+svcOf(k,id).dur,0), tpr=B.svcs.reduce((a,id)=>a+svcOf(k,id).price,0);
-    body.innerHTML=`<p class="note">Hai chiesto: <i>“${(B.lookText||'').replace(/</g,'&lt;')}”</i>. Per realizzarlo da ${s.name} servono:</p><div class="list">${B.svcs.map(id=>{const x=svcOf(k,id);return `<div class="opt" style="cursor:default"><span><span class="t">${x.name}</span><span class="s">${x.dur} min${x.dep&&c.depNew?' · caparra per nuovi clienti':''}</span></span><span class="pr">${eur(x.price)}</span></div>`}).join('')}</div><div class="tot"><span>${B.svcs.length} ${B.svcs.length>1?'servizi':'servizio'}, ${tdur} min</span><span>${eur(tpr)}</span></div><p class="note" style="margin-top:12px">Sei sicuro di voler prenotare questa scelta a <b>${eur(tpr)}</b>, o vuoi aggiungere altri servizi?</p>`;
+    body.innerHTML=`<p class="note">Hai chiesto: <i>“${(B.lookText||'').replace(/</g,'&lt;')}”</i>. Per realizzarlo da ${s.name} servono:</p><div class="list">${B.svcs.map(id=>{const x=svcOf(k,id);return `<div class="opt" style="cursor:default"><span><span class="t">${x.name}</span><span class="s">${x.dur} min${x.dep&&c.depNew?', caparra online':''}</span></span><span class="pr">${eur(x.price)}</span></div>`}).join('')}</div><div class="tot"><span>${B.svcs.length} ${B.svcs.length>1?'servizi':'servizio'}, ${tdur} min</span><span>${eur(tpr)}</span></div><p class="note" style="margin-top:12px">Sei sicuro di voler prenotare questa scelta a <b>${eur(tpr)}</b>, o vuoi aggiungere altri servizi?</p>`;
     foot.innerHTML=`<button class="btn ghost" id="pMore">Aggiungi altri servizi</button><button class="btn" id="pNext">Prenota così · ${eur(tpr)}</button>`;
     $('#pMore').addEventListener('click',()=>{B.lookConfirm=false;drawBook()});
     $('#pNext').addEventListener('click',()=>{B.lookConfirm=false;B.step=1;drawBook()});
     return;
   }
   if(B.step===0){
-    const list=(arr)=>arr.map(x=>`<button class="opt" data-svc="${x.id}" aria-pressed="${B.svcs.includes(x.id)}"><span style="display:flex;align-items:center"><span class="chk">✓</span><span><span class="t">${x.name}</span><span class="s">${x.dur} min${x.dep&&c.depNew?', caparra per nuovi clienti':''}</span></span></span><span class="pr">${eur(x.price)}</span></button>`).join('');
+    const list=(arr)=>arr.map(x=>`<button class="opt" data-svc="${x.id}" aria-pressed="${B.svcs.includes(x.id)}"><span style="display:flex;align-items:center"><span class="chk">✓</span><span><span class="t">${x.name}</span><span class="s">${x.dur} min${x.dep&&c.depNew?', caparra online':''}</span></span></span><span class="pr">${eur(x.price)}</span></button>`).join('');
     if(s.cats){const cats=B.cat?s.cats.filter(ct=>ct.id===B.cat):s.cats;body.innerHTML=cats.map(ct=>`<h4 style="margin-top:12px">${ct.name}</h4><div class="list">${list(c.services.filter(x=>x.cat===ct.id))}</div>`).join('')+(B.cat?`<p class="note" style="margin-top:12px"><button class="btn ghost sm" id="pAllCats">Vedi tutti i reparti</button></p>`:'');}
     else body.innerHTML=`<div class="list">${list(c.services)}</div>`;
     const tdur=B.svcs.reduce((a,id)=>a+svcOf(k,id).dur,0), tpr=B.svcs.reduce((a,id)=>a+svcOf(k,id).price,0);
@@ -1298,7 +1298,7 @@ function drawBook(){
     const ac=$('#pAllCats'); if(ac) ac.addEventListener('click',()=>{B.cat=null;drawBook()});
   }
   if(false){
-    body.innerHTML=`<div class="list">${c.services.map(x=>`<button class="opt" data-svc="${x.id}" aria-pressed="${B.svc===x.id}"><span><span class="t">${x.name}</span><span class="s">${x.dur} min${x.dep&&c.depNew?' · caparra per nuovi clienti':''}</span></span><span class="pr">${eur(x.price)}</span></button>`).join('')}</div>`;
+    body.innerHTML=`<div class="list">${c.services.map(x=>`<button class="opt" data-svc="${x.id}" aria-pressed="${B.svc===x.id}"><span><span class="t">${x.name}</span><span class="s">${x.dur} min${x.dep&&c.depNew?', caparra online':''}</span></span><span class="pr">${eur(x.price)}</span></button>`).join('')}</div>`;
     foot.innerHTML=`<button class="btn" id="pNext" ${B.svc?'':'disabled'}>Avanti</button>`;
     body.querySelectorAll('[data-svc]').forEach(b=>b.addEventListener('click',()=>{B.svc=b.dataset.svc;drawBook()}));
   }
@@ -1321,11 +1321,10 @@ function drawBook(){
   }
   if(B.step===3){
     const svl=B.svcs.map(id=>svcOf(k,id)), st=staffOf(k,B.staff||B.assigned), d=new Date(B.date+'T00:00');
-    const isNew=LIVE?(B.isNew!==false):!S.bookings.some(b=>b.salon===k&&b.phone===B.phone&&b.status==='done');
-    const dep=!B.edit&&!AUTH.user&&svl.some(x=>x.dep)&&c.depNew&&isNew&&(LIVE?!!STRIPE_PK:true);B.dep=dep;const garanzia=c.depMode==='garanzia';
+    const dep=!B.edit&&!AUTH.user&&svl.some(x=>x.dep)&&c.depNew&&(LIVE?!!STRIPE_PK:true);B.dep=dep;const garanzia=c.depMode==='garanzia';
     const tdur=svl.reduce((a,x)=>a+x.dur,0), tpr=svl.reduce((a,x)=>a+x.price,0);
     body.innerHTML=`<div class="sum"><span>${svl.length>1?'Servizi':'Servizio'}</span><b>${svl.map(x=>x.name).join(' + ')}</b><span>Con</span><b>${st.name}</b><span>Quando</span><b>${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} alle ${hm(B.t)}</b><span>Durata</span><b>${tdur} min</b><span>Prezzo</span><b>${eur(tpr)} in salone</b><span>Nome</span><b>${B.name}</b><span>WhatsApp</span><b>${B.phone}</b></div>
-    ${dep?(garanzia?`<div class="dep"><span style="font-size:22px">💳</span><div><b>Carta a garanzia (${eur(c.depAmt)})</b>Per i nuovi clienti chiediamo una carta a garanzia: <b>non viene addebitato nulla</b> ora. Solo se non ti presenti senza disdire, il salone trattiene ${eur(c.depAmt)}.${LIVE?'':' <span class="demo">demo</span>'}</div></div>`:`<div class="dep"><span style="font-size:22px">💳</span><div><b>Caparra di ${eur(c.depAmt)} per confermare</b>Per i nuovi clienti chiediamo una piccola caparra, scalata dal conto. Se disdici con 24 ore di anticipo la restituiamo.${LIVE?'':' <span class="demo">demo</span>'}</div></div>`):`<p class="note" style="margin:12px 0 0">Nessun pagamento ora: paghi in salone. Puoi disdire o spostare dal link che ricevi su WhatsApp.</p>`}`;
+    ${dep?(garanzia?`<div class="dep"><span style="font-size:22px">💳</span><div><b>Carta a garanzia (${eur(c.depAmt)})</b>Carta a garanzia: <b>non viene addebitato nulla</b> ora. Solo se non ti presenti senza disdire, il salone trattiene ${eur(c.depAmt)}.${LIVE?'':' <span class="demo">demo</span>'}</div></div>`:`<div class="dep"><span style="font-size:22px">💳</span><div><b>Caparra di ${eur(c.depAmt)} per confermare</b>Una piccola caparra, scalata dal conto in salone. Se disdici con 24 ore di anticipo la restituiamo.${LIVE?'':' <span class="demo">demo</span>'}</div></div>`):`<p class="note" style="margin:12px 0 0">Nessun pagamento ora: paghi in salone. Puoi disdire o spostare dal link che ricevi su WhatsApp.</p>`}`;
     foot.innerHTML=`<button class="btn ghost" id="pBack">Indietro</button><button class="btn" id="pNext">${B.edit?'Conferma lo spostamento':dep?(garanzia?'Inserisci la carta e conferma':'Paga la caparra e conferma'):'Conferma prenotazione'}</button>`;
   }
   if(B.step===5){
@@ -1351,7 +1350,7 @@ function drawBook(){
   if(bk) bk.addEventListener('click',()=>{B.step-=(B.step===3&&B.edit)?2:1;drawBook()});
   if(nx) nx.addEventListener('click',async()=>{
     if(B.step===1&&B.edit){B.step=3;drawBook();return}
-    if(B.step===2){B.name=$('#fName').value.trim();B.phone=$('#fPhone').value.trim();B.note=$('#fNote').value.trim();if(!B.name||B.phone.replace(/\D/g,'').length<9){toast('Inserisci nome e un cellulare valido');return}if(LIVE&&!AUTH.user){try{const {data}=await sb.rpc('cliente_nuovo',{p_salone:k,p_telefono:B.phone});B.isNew=data!==false}catch(_){B.isNew=true}}}
+    if(B.step===2){B.name=$('#fName').value.trim();B.phone=$('#fPhone').value.trim();B.note=$('#fNote').value.trim();if(!B.name||B.phone.replace(/\D/g,'').length<9){toast('Inserisci nome e un cellulare valido');return}}
     if(B.step===3){
       const d=new Date(B.date+'T00:00'), names=B.svcs.map(id=>svcOf(k,id).name).join(' + ');
       if(LIVE){nx.disabled=true;nx.textContent='Un momento…';const dur=B.svcs.reduce((a,id)=>a+svcOf(k,id).dur,0);try{
